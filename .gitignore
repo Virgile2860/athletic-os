@@ -1,0 +1,8 @@
+.env
+.garth_tokens/
+.token_cache.json
+.secret_to_copy.txt
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store

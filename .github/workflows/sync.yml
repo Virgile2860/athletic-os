@@ -1,0 +1,63 @@
+name: Sync Garmin & Build Athletic.os
+
+on:
+  schedule:
+    # Synchronisation automatique toutes les 30 minutes (24h/24, Mac éteint)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: athletic-os-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-and-build:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Zurich
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore Garmin Garth tokens from encrypted secret
+        env:
+          GARTH_TOKENS_B64: ${{ secrets.GARTH_TOKENS_B64 }}
+        run: |
+          if [ -z "$GARTH_TOKENS_B64" ]; then
+            echo "ERREUR: Le secret GARTH_TOKENS_B64 n'est pas configuré dans Settings -> Secrets -> Actions."
+            exit 1
+          fi
+          mkdir -p .garth_tokens
+          echo "$GARTH_TOKENS_B64" | base64 -d | tar -xzf - -C .garth_tokens
+
+      - name: Run Garmin Sync & Rebuild PWA (docs/index.html)
+        run: python3 sync_service.py
+
+      - name: Cleanup tokens before commit
+        if: always()
+        run: rm -rf .garth_tokens .token_cache.json
+
+      - name: Commit & Push updated dashboard
+        run: |
+          git config user.name "Athletic.os Bot"
+          git config user.email "bot@athletic-os.local"
+          git add sync_cache.json gps_tracks_cache.json docs/index.html
+          if git diff --cached --quiet; then
+            echo "Aucun changement à publier."
+          else
+            git commit -m "chore(sync): update Garmin telemetry $(date +'%Y-%m-%d %H:%M')"
+            git push
+          fi

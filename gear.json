@@ -1,0 +1,146 @@
+[
+  {
+    "id": "g1",
+    "cat": "swim",
+    "label": "Lunettes de natation confortables",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g2",
+    "cat": "swim",
+    "label": "Bonnet de bain",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g3",
+    "cat": "swim",
+    "label": "Pull-Buoy personnel (pour les séances au bassin)",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g4",
+    "cat": "swim",
+    "label": "Combinaison néoprène (eau à 15°C fin avril)",
+    "checked": false,
+    "critical": true,
+    "done": false
+  },
+  {
+    "id": "g5",
+    "cat": "bike",
+    "label": "Vélo de route : Specialized Venge Comp Aero Carbone (Ultegra Di2, Roues Fulcrum Carbon 40mm)",
+    "checked": false,
+    "critical": false,
+    "done": true
+  },
+  {
+    "id": "g6",
+    "cat": "bike",
+    "label": "Pédales Look Keo Blade Carbon + Chaussures route à clips validées ✓",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g7",
+    "cat": "bike",
+    "label": "Casque aéré & lunettes de cyclisme",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g8",
+    "cat": "bike",
+    "label": "Compteur ou support guidon montre Garmin",
+    "checked": false,
+    "done": false
+  },
+  {
+    "id": "g9",
+    "cat": "bike",
+    "label": "Home-trainer pour l'hiver suisse (conseillé)",
+    "checked": false,
+    "done": false
+  },
+  {
+    "id": "g10",
+    "cat": "run",
+    "label": "Chaussures de running longue distance rodées",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g11",
+    "cat": "run",
+    "label": "Trifonction adaptée (1 ou 2 pièces)",
+    "checked": false,
+    "critical": true,
+    "done": false
+  },
+  {
+    "id": "g12",
+    "cat": "run",
+    "label": "Ceinture porte-dossard 3 points",
+    "checked": false,
+    "done": false
+  },
+  {
+    "id": "g13",
+    "cat": "run",
+    "label": "Nutrition d'effort (gels et électrolytes)",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g14",
+    "cat": "other",
+    "label": "Sac de transition triathlon",
+    "checked": false,
+    "done": false
+  },
+  {
+    "id": "g15",
+    "cat": "other",
+    "label": "Licence triathlon ou certificat médical",
+    "checked": false,
+    "done": false
+  },
+  {
+    "id": "g16",
+    "cat": "bike",
+    "label": "Cuissard court avec peau de chamois / sous-short rembourré (confort selle)",
+    "checked": false,
+    "critical": true,
+    "done": false
+  },
+  {
+    "id": "g17",
+    "cat": "bike",
+    "label": "Bidon vélo (650-750 ml) + Porte-bidon monté sur cadre",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g18",
+    "cat": "bike",
+    "label": "Kit crevaison nomade route (Chambre à air, démonte-pneu, 5 cartouches CO2)",
+    "checked": false,
+    "done": false
+  },
+  {
+    "id": "g19",
+    "cat": "other",
+    "label": "Ceinture cardiofréquencemètre pectorale ANT+/BLE (Kiprun Dual / Garmin HRM)",
+    "checked": true,
+    "done": true
+  },
+  {
+    "id": "g20",
+    "cat": "bike",
+    "label": "Prolongateur aéro Profile Design + Double porte-bidon selle",
+    "checked": true,
+    "done": true
+  }
+]
