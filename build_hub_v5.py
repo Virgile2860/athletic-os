@@ -16,6 +16,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent
 sys.path.insert(0, str(BASE_DIR))
 
+import adaptive_planner
 import gps_tracks
 import sync_service
 import weeks_plan
@@ -105,6 +106,17 @@ def build():
     cur_code = weeks_plan.get_countdown_code(cur_week)
     days_to_cannes = max(0, (weeks_plan.RACE_DATE - now.date()).days)
     tracks_count = len(gps_map)
+
+    all_weeks = adaptive_planner.adapt_current_week(
+        all_weeks,
+        cur_week,
+        cache.get("activities_by_date", {}),
+        cache.get("training_readiness", {}),
+        cache.get("health", {}),
+        cache.get("weather", {}),
+        scheduled,
+        now_dt=now,
+    )
 
     boot_payload = {
         "generatedAt": now.isoformat(),
@@ -529,6 +541,8 @@ window.__ATHLETIC_BOOT__ = {boot_json};
                 "volume": d.get("volume", ""),
                 "done": is_done,
                 "is_today": fd == today_str,
+                "adapted": bool(d.get("adapted")),
+                "adapt_reason": d.get("adapt_reason", ""),
             }
             week_days_out.append(item)
             if fd == today_str:
@@ -540,6 +554,8 @@ window.__ATHLETIC_BOOT__ = {boot_json};
                     "detail": d.get("detail", ""),
                     "volume": d.get("volume", ""),
                     "done": is_done,
+                    "adapted": bool(d.get("adapted")),
+                    "adapt_reason": d.get("adapt_reason", ""),
                     "done_name": matched.get("name", "") if matched else "",
                     "done_metrics": matched.get("metrics", "") if matched else "",
                 }

@@ -840,12 +840,14 @@
                 <div style="min-width:0">
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                     <span class="tag ${sm.tag}">${escHtml(plannedDay.dayName)} ${escHtml(plannedDay.date)}</span>
+                    ${plannedDay.adapted ? `<span class="tag tag-warn">${escHtml(stripEmojis(plannedDay.badge || "Adapté auto"))}</span>` : ""}
                     <span class="mono" style="font-size:0.7rem;color:var(--ink-3)">${escHtml(stripEmojis(plannedDay.volume || ""))}</span>
                   </div>
                   <div style="font-size:0.93rem;font-weight:680;color:var(--ink-1);margin-top:3px">${escHtml(stripEmojis(plannedDay.title))}</div>
                 </div>
               </div>
             </div>
+            ${plannedDay.adapted && plannedDay.adapt_reason ? `<div class="mono" style="font-size:0.69rem;color:var(--c-warn);padding:6px 9px;border-radius:7px;background:rgba(245,158,11,0.09);border:1px solid rgba(245,158,11,0.24)">${escHtml(stripEmojis(plannedDay.adapt_reason))}</div>` : ""}
             <p style="font-size:0.76rem;color:var(--ink-2);line-height:1.42">${escHtml(stripEmojis(plannedDay.detail || ""))}</p>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border-subtle)">
               ${!isRest
@@ -993,8 +995,8 @@
                   <div style="font-size:0.81rem;font-weight:620;color:var(--ink-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                     ${escHtml(stripEmojis(assoc ? assoc.name : d.title))}
                   </div>
-                  <div class="mono" style="font-size:0.69rem;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                    ${escHtml(assoc ? (assoc.metrics || "") : stripEmojis(d.detail || ""))}
+                  <div class="mono" style="font-size:0.69rem;color:${(!assoc && d.adapted && d.adapt_reason) ? "var(--c-warn)" : "var(--ink-3)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                    ${escHtml(assoc ? (assoc.metrics || "") : stripEmojis((d.adapted && d.adapt_reason) ? d.adapt_reason : (d.detail || "")))}
                   </div>
                 </div>
               </div>
@@ -1002,9 +1004,11 @@
                 ${wxBadge}
                 ${isDone
                   ? `<span class="tag tag-ok">${icon("check", "ico-sm")} Fait</span>`
-                  : (isToday
-                    ? `<span class="tag tag-bike">Aujourd'hui</span>`
-                    : `<span class="tag tag-neutral">${escHtml(stripEmojis(d.volume || d.badge || "Prévu"))}</span>`)}
+                  : (d.adapted
+                    ? `<span class="tag tag-warn">${escHtml(stripEmojis(d.badge || "Adapté"))}</span>`
+                    : (isToday
+                      ? `<span class="tag tag-bike">Aujourd'hui</span>`
+                      : `<span class="tag tag-neutral">${escHtml(stripEmojis(d.volume || d.badge || "Prévu"))}</span>`))}
               </div>
             </div>
           `;
@@ -1175,6 +1179,11 @@
             <p style="font-size:0.73rem;color:var(--ink-2);line-height:1.42">
               ${escHtml(stripEmojis(d.detail || ""))}
             </p>
+            ${(!isDone && d.adapted && d.adapt_reason) ? `
+              <div class="mono" style="font-size:0.66rem;color:var(--c-warn);padding:5px 7px;border-radius:7px;background:rgba(245,158,11,0.09);border:1px solid rgba(245,158,11,0.22);line-height:1.35">
+                ${escHtml(stripEmojis(d.adapt_reason))}
+              </div>
+            ` : ""}
 
             ${assoc ? `
               <div style="padding:7px 9px;border-radius:8px;background:var(--c-ok-soft);border:1px solid rgba(16,185,129,0.22)">
@@ -1194,7 +1203,9 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
               ${isDone
                 ? `<span class="tag tag-ok">Validé</span>`
-                : (isToday ? `<span class="tag tag-bike">Aujourd'hui</span>` : `<span class="tag tag-neutral prog-badge-tag" style="max-width:115px;overflow:hidden;text-overflow:ellipsis">${escHtml(stripEmojis(d.badge || "Prévu"))}</span>`)}
+                : (d.adapted
+                  ? `<span class="tag tag-warn prog-badge-tag" style="max-width:115px;overflow:hidden;text-overflow:ellipsis">${escHtml(stripEmojis(d.badge || "Adapté"))}</span>`
+                  : (isToday ? `<span class="tag tag-bike">Aujourd'hui</span>` : `<span class="tag tag-neutral prog-badge-tag" style="max-width:115px;overflow:hidden;text-overflow:ellipsis">${escHtml(stripEmojis(d.badge || "Prévu"))}</span>`))}
               <span style="font-size:0.69rem;color:var(--ink-3);white-space:nowrap">Fiche ↗</span>
             </div>
             ${(!isDone && !isRest)
@@ -2561,6 +2572,7 @@
             : ""}
         </div>
         <div style="font-size:0.92rem;font-weight:680;color:var(--ink-1)">${escHtml(stripEmojis(planned.title))}</div>
+        ${planned.adapted && planned.adapt_reason ? `<div class="mono" style="font-size:0.71rem;color:var(--c-warn);padding:7px 10px;border-radius:8px;background:rgba(245,158,11,0.09);border:1px solid rgba(245,158,11,0.24)">${escHtml(stripEmojis(planned.badge || "Adapté auto"))} • ${escHtml(stripEmojis(planned.adapt_reason))}</div>` : ""}
         <p style="font-size:0.76rem;color:var(--ink-2);line-height:1.45">${escHtml(stripEmojis(planned.detail || ""))}</p>
         ${(planned.warmup || planned.mainSet || planned.cooldown) ? `
           <div class="grid-3" style="margin-top:4px">
