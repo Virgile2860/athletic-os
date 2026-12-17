@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "timestamp": "2026-12-17T18:18:40.583656",
-  "elapsed_sec": 2.69,
+  "timestamp": "2026-12-17T22:25:47.949127",
+  "elapsed_sec": 1.99,
   "health": {
     "resting_hr": 41,
     "max_hr": 201,
@@ -16,17 +16,17 @@
     "streak_weeks": 20,
     "acute_tl": 411,
     "body_battery_wake": 100,
-    "body_battery_current": 62,
+    "body_battery_current": 28,
     "sleep_seconds": 25680,
     "sleep_str": "7h 08min",
-    "stress_avg": 15,
+    "stress_avg": 23,
     "vo2max_running": 49.8,
     "chronic_tl": 525,
     "acwr_ratio": 0.7,
     "training_status_phrase": "MAINTAINING_2",
     "body_battery_charged": 62,
-    "body_battery_drained": 38,
-    "stress_rest_pct": 70.3
+    "body_battery_drained": 72,
+    "stress_rest_pct": 50.8
   },
   "hr_zones": {
     "method": "HR_RESERVE",
@@ -43,9 +43,9 @@
     "morning_score": 96,
     "morning_label": "Optimale",
     "morning_feedback": "Score réveil 96/100 (Optimale) • Récupération au réveil : 0h.",
-    "current_score": 96,
-    "current_label": "Optimale",
-    "current_feedback": "En direct (96/100 Optimale) • Récupération restante : 0h • Charge aiguë : 411.",
+    "current_score": 81,
+    "current_label": "Élevée",
+    "current_feedback": "En direct (81/100 Élevée) • Récupération restante : 0h • Charge aiguë : 411.",
     "recovery_anchor_utc": "2026-12-17T08:30:24+00:00",
     "recovery_anchor_minutes": 1,
     "recovery_source": "morning_readiness",
@@ -102,14 +102,14 @@
         "label": "Body Battery & Sommeil 7j",
         "status": "Optimal",
         "percent": 92,
-        "bb_current": 62,
+        "bb_current": 28,
         "bb_wake": 100,
         "color": "emerald"
       },
       "stress_history": {
         "label": "Stress Quotidien",
-        "avg_level": 15,
-        "rest_pct": 70.3,
+        "avg_level": 23,
+        "rest_pct": 50.8,
         "percent": 90,
         "status": "Très bas",
         "color": "emerald"
@@ -15338,7 +15338,7 @@
   "weather": {
     "latitude": 46.522926,
     "longitude": 6.56239,
-    "generationtime_ms": 2.778768539428711,
+    "generationtime_ms": 0.8510351181030273,
     "utc_offset_seconds": 3600,
     "timezone": "Europe/Zurich",
     "timezone_abbreviation": "GMT+1",
@@ -15357,17 +15357,17 @@
       "relative_humidity_2m": "%"
     },
     "current": {
-      "time": "2026-12-17T18:15",
+      "time": "2026-12-17T22:15",
       "interval": 900,
-      "temperature_2m": 4.2,
-      "apparent_temperature": 1.2,
+      "temperature_2m": 3.8,
+      "apparent_temperature": 0.2,
       "precipitation": 0.0,
       "weather_code": 3,
-      "wind_speed_10m": 8.4,
-      "wind_direction_10m": 340,
-      "wind_gusts_10m": 16.2,
+      "wind_speed_10m": 12.8,
+      "wind_direction_10m": 344,
+      "wind_gusts_10m": 22.7,
       "is_day": 0,
-      "relative_humidity_2m": 87
+      "relative_humidity_2m": 90
     },
     "hourly_units": {
       "time": "iso8601",
@@ -15378,10 +15378,6 @@
     },
     "hourly": {
       "time": [
-        "2026-12-17T18:00",
-        "2026-12-17T19:00",
-        "2026-12-17T20:00",
-        "2026-12-17T21:00",
         "2026-12-17T22:00",
         "2026-12-17T23:00",
         "2026-12-18T00:00",
@@ -15401,39 +15397,39 @@
         "2026-12-18T14:00",
         "2026-12-18T15:00",
         "2026-12-18T16:00",
-        "2026-12-18T17:00"
+        "2026-12-18T17:00",
+        "2026-12-18T18:00",
+        "2026-12-18T19:00",
+        "2026-12-18T20:00",
+        "2026-12-18T21:00"
       ],
       "temperature_2m": [
-        4.2,
-        4.0,
         3.8,
         4.1,
-        4.0,
+        4.1,
         4.2,
-        4.4,
-        4.3,
-        4.4,
+        4.2,
         4.1,
         4.1,
-        4.1,
-        3.7,
-        3.0,
+        3.9,
+        3.3,
+        2.3,
         1.6,
-        1.1,
-        2.8,
-        4.6,
-        6.2,
-        7.1,
+        1.5,
+        3.5,
+        4.8,
+        5.8,
+        6.8,
         7.1,
         7.0,
+        7.1,
         6.9,
-        6.9
+        6.7,
+        6.7,
+        8.0,
+        8.5
       ],
       "precipitation_probability": [
-        0,
-        0,
-        0,
-        3,
         3,
         8,
         8,
@@ -15453,7 +15449,11 @@
         5,
         18,
         43,
-        48
+        48,
+        60,
+        53,
+        58,
+        45
       ],
       "weather_code": [
         3,
@@ -15466,46 +15466,46 @@
         3,
         3,
         3,
-        3,
-        3,
-        3,
-        2,
-        3,
+        45,
+        45,
         1,
-        2,
-        2,
         3,
         3,
         3,
         61,
         80,
-        3
+        3,
+        3,
+        3,
+        3,
+        61,
+        61
       ],
       "wind_speed_10m": [
-        8.9,
-        7.4,
-        7.9,
-        8.0,
-        10.5,
-        11.3,
-        11.0,
-        10.5,
-        9.2,
+        12.8,
         11.4,
-        10.1,
-        8.4,
-        6.7,
+        13.1,
+        9.5,
+        9.8,
+        8.1,
+        6.5,
+        6.0,
         5.2,
-        4.5,
-        6.2,
-        6.8,
-        3.8,
-        1.6,
-        1.5,
-        2.7,
-        2.5,
-        3.1,
-        2.8
+        4.7,
+        5.2,
+        6.6,
+        5.9,
+        4.6,
+        2.6,
+        1.4,
+        1.8,
+        4.2,
+        5.6,
+        1.9,
+        1.3,
+        3.3,
+        15.0,
+        12.8
       ]
     },
     "daily_units": {
@@ -15536,25 +15536,25 @@
         61,
         61,
         61,
-        3
+        61
       ],
       "temperature_2m_max": [
         7.1,
-        8.1,
-        9.6,
+        8.5,
+        9.3,
         8.2,
         7.8,
         6.2,
-        7.1
+        7.3
       ],
       "temperature_2m_min": [
         0.5,
-        1.0,
+        1.4,
         6.6,
         5.9,
         5.7,
-        3.2,
-        2.2
+        2.6,
+        2.3
       ],
       "precipitation_probability_max": [
         8,
@@ -15567,21 +15567,21 @@
       ],
       "precipitation_sum": [
         0.0,
-        0.8,
-        26.99,
+        1.28,
+        28.9,
         14.8,
         2.4,
-        4.35,
-        0.0
+        0.75,
+        1.2
       ],
       "wind_speed_10m_max": [
         13.0,
-        12.7,
-        20.8,
+        15.0,
+        21.4,
         9.6,
         15.0,
-        13.0,
-        13.2
+        9.6,
+        8.7
       ],
       "sunrise": [
         "2026-12-17T08:12",
@@ -15603,7 +15603,7 @@
       ]
     },
     "location_label": "Lausanne • EPFL",
-    "fetched_at": "2026-12-17T18:18:40.582477"
+    "fetched_at": "2026-12-17T22:25:47.947390"
   },
   "gps_tracks": {
     "25384955348": {
