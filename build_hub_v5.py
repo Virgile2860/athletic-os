@@ -491,6 +491,110 @@ window.__ATHLETIC_BOOT__ = {boot_json};
 
     HUB_PATH.write_text(html, encoding="utf-8")
     HUB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    # Génération de docs/widget.json (~1 Ko) pour les widgets Scriptable (iPhone & Mac)
+    try:
+        acts_by_date = cache.get("activities_by_date", {})
+        today_str = now.strftime("%Y-%m-%d")
+        month_key = now.strftime("%Y-%m")
+        month_names_fr = ["", "Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
+        m_acts = [a for d, lst in acts_by_date.items() if d.startswith(month_key) for a in (lst if isinstance(lst, list) else [lst])]
+        m_dist = round(sum(float(a.get("dist_km") or 0) for a in m_acts), 1)
+        m_hours = round(sum(float(a.get("dur_min") or 0) for a in m_acts) / 60.0, 1)
+        m_elev = int(sum(int(a.get("elev_m") or 0) for a in m_acts))
+
+        cur_w_obj = all_weeks.get(cur_week) or all_weeks.get(str(cur_week)) or {}
+        week_days_out = []
+        today_out = None
+        for d in cur_w_obj.get("days", []):
+            fd = d.get("fullDate", "")
+            d_acts = acts_by_date.get(fd, [])
+            if isinstance(d_acts, dict):
+                d_acts = [d_acts]
+            # Auto-match non-commute activity
+            matched = None
+            assoc_id = associations.get(fd)
+            if assoc_id and assoc_id != "__NONE__":
+                matched = next((a for a in d_acts if str(a.get("id")) == str(assoc_id)), None)
+            if not matched and d_acts:
+                non_c = [a for a in d_acts if not any(k in (a.get("name") or "").lower() for k in ["velib", "vélib", "trajet", "commute"])]
+                matched = non_c[0] if non_c else d_acts[0]
+            is_done = bool(matched) or (d.get("type") == "done")
+            item = {
+                "date": fd,
+                "day": (d.get("dayName") or "")[:3],
+                "num": (d.get("date") or "").split(" ")[0],
+                "type": matched.get("type") if matched else d.get("type", "rest"),
+                "title": (matched.get("name") if matched else d.get("title", "")),
+                "volume": d.get("volume", ""),
+                "done": is_done,
+                "is_today": fd == today_str,
+            }
+            week_days_out.append(item)
+            if fd == today_str:
+                today_out = {
+                    "date": fd,
+                    "day_name": d.get("dayName", ""),
+                    "type": item["type"],
+                    "title": d.get("title", ""),
+                    "detail": d.get("detail", ""),
+                    "volume": d.get("volume", ""),
+                    "done": is_done,
+                    "done_name": matched.get("name", "") if matched else "",
+                    "done_metrics": matched.get("metrics", "") if matched else "",
+                }
+
+        h = cache.get("health", {})
+        tr = cache.get("training_readiness", {})
+        rec = (tr.get("factors") or {}).get("recovery_time", {})
+        w_cur = (cache.get("weather") or {}).get("current", {})
+
+        widget_payload = {
+            "updated_at": now.isoformat(),
+            "cannes": {
+                "race_date": "2027-04-25",
+                "days_left": days_to_cannes,
+                "week_code": cur_code,
+                "week_num": cur_week,
+                "total_weeks": weeks_plan.TOTAL_WEEKS,
+            },
+            "month": {
+                "name": month_names_fr[now.month],
+                "year": now.year,
+                "sessions": len(m_acts),
+                "dist_km": m_dist,
+                "hours": m_hours,
+                "elev_m": m_elev,
+            },
+            "today": today_out,
+            "week_days": week_days_out,
+            "readiness": {
+                "morning": tr.get("morning_score"),
+                "current": tr.get("current_score"),
+                "label": tr.get("current_label") or tr.get("morning_label") or "",
+                "recovery_anchor_utc": tr.get("recovery_anchor_utc") or rec.get("anchor_utc"),
+                "recovery_anchor_minutes": tr.get("recovery_anchor_minutes") if tr.get("recovery_anchor_minutes") is not None else rec.get("anchor_minutes", 0),
+                "recovery_formatted": rec.get("formatted", "0h"),
+                "hrv": h.get("hrv_last_night"),
+                "rhr": h.get("resting_hr"),
+                "sleep": h.get("sleep_str"),
+                "acute_tl": h.get("acute_tl"),
+                "body_battery": h.get("body_battery_current"),
+                "streak_weeks": h.get("streak_weeks"),
+            },
+            "weather": {
+                "temp": w_cur.get("temperature_2m"),
+                "wind": w_cur.get("wind_speed_10m"),
+                "code": w_cur.get("weather_code"),
+                "is_day": w_cur.get("is_day"),
+            },
+        }
+        widget_path = HUB_PATH.parent / "widget.json"
+        widget_path.write_text(json.dumps(widget_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"widget.json généré ({widget_path.stat().st_size} octets)")
+    except Exception as we:
+        print("Notice widget.json :", we)
+
     print(f"ATHLETIC.OS Carbon Monocoque généré ({len(html) // 1024} Ko, {tracks_count} tracés GPS embarqués) !")
 
 

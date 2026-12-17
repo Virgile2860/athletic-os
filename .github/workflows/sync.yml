@@ -54,7 +54,7 @@ jobs:
         run: |
           git config user.name "Athletic.os Bot"
           git config user.email "bot@athletic-os.local"
-          git add sync_cache.json gps_tracks_cache.json docs/index.html
+          git add sync_cache.json gps_tracks_cache.json docs/index.html docs/widget.json
           if git diff --cached --quiet; then
             echo "Aucun changement à publier."
           else
