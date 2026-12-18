@@ -748,13 +748,12 @@
       lastX = e.clientX;
       lastTs = performance.now();
       currentHovered = null;
-      try { rail.setPointerCapture(pointerId); } catch (err) {}
     });
 
-    rail.addEventListener("pointermove", (e) => {
+    window.addEventListener("pointermove", (e) => {
       if (!dragging || e.pointerId !== pointerId) return;
       const dxTotal = Math.abs(e.clientX - startX);
-      if (!moved && dxTotal < 5) return;
+      if (!moved && dxTotal < 6) return;
 
       const btns = getBtns();
       const rect = rail.getBoundingClientRect();
@@ -805,7 +804,6 @@
     function finishScrub(e) {
       if (!dragging || (e && e.pointerId !== pointerId)) return;
       dragging = false;
-      try { rail.releasePointerCapture(pointerId); } catch (err) {}
       const btns = getBtns();
       resetBtnScales(btns);
       ind.classList.remove("is-dragging");
@@ -813,7 +811,7 @@
       if (moved && currentHovered) {
         const targetView = currentHovered.getAttribute("data-view");
         rail.dataset.suppressClick = "1";
-        setTimeout(() => { delete rail.dataset.suppressClick; }, 60);
+        setTimeout(() => { delete rail.dataset.suppressClick; }, 80);
         if (targetView && targetView !== STATE.currentView) {
           window.switchView(targetView);
         } else {
@@ -824,8 +822,8 @@
       currentHovered = null;
     }
 
-    rail.addEventListener("pointerup", finishScrub);
-    rail.addEventListener("pointercancel", finishScrub);
+    window.addEventListener("pointerup", finishScrub);
+    window.addEventListener("pointercancel", finishScrub);
     rail.addEventListener("click", (e) => {
       if (rail.dataset.suppressClick) {
         e.preventDefault();
