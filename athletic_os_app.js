@@ -164,6 +164,9 @@
     miniYear: new Date().getFullYear(),
     miniMonth: new Date().getMonth() + 1,
     statPeriod: "month",
+    trendMetric: "dist",
+    trendGranularity: "week",
+    trendBuckets: [],
     breakdownOpen: true,
     gearFilter: "all",
     journalFilter: "all",
@@ -711,8 +714,12 @@
     let moved = false;
     let pointerId = null;
     let startX = 0;
-    let lastX = 0;
-    let lastTs = 0;
+    let targetLeft = 0;
+    let curLeft = 0;
+    let targetW = 0;
+    let curW = 0;
+    let vel = 0;
+    let rafId = null;
     let currentHovered = null;
 
     function getBtns() {
@@ -737,6 +744,40 @@
       return best;
     }
 
+    function dragTick() {
+      rafId = null;
+      if (!dragging || !moved) return;
+
+      const prev = curLeft;
+      curLeft += (targetLeft - curLeft) * 0.34;
+      curW += (targetW - curW) * 0.28;
+      vel = curLeft - prev;
+
+      const stretchX = 1.11 + Math.min(0.22, Math.abs(vel) * 0.012);
+      const squashY = 1.24 - Math.min(0.09, Math.abs(vel) * 0.005);
+
+      ind.style.width = `${curW.toFixed(1)}px`;
+      ind.style.transform = `translate3d(${curLeft.toFixed(1)}px, 0, 0) scaleX(${stretchX.toFixed(3)}) scaleY(${squashY.toFixed(3)})`;
+      ind.dataset.prevLeft = String(curLeft);
+
+      const btns = getBtns();
+      const lensCenter = curLeft + curW / 2;
+      for (const b of btns) {
+        const bc = b.offsetLeft + b.offsetWidth / 2;
+        const dist = Math.abs(lensCenter - bc);
+        const prox = Math.max(0, 1 - dist / (curW * 0.95));
+        const sc = 1 + prox * 0.14;
+        b.style.transform = `scale(${sc.toFixed(3)})`;
+        b.style.color = prox > 0.35 ? "#ffffff" : "";
+      }
+
+      if (Math.abs(targetLeft - curLeft) > 0.25 || Math.abs(targetW - curW) > 0.25 || Math.abs(vel) > 0.2) {
+        rafId = requestAnimationFrame(dragTick);
+      }
+    }
+
+    rail.addEventListener("dragstart", (e) => e.preventDefault());
+
     rail.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       const btns = getBtns();
@@ -745,17 +786,22 @@
       moved = false;
       pointerId = e.pointerId;
       startX = e.clientX;
-      lastX = e.clientX;
-      lastTs = performance.now();
       currentHovered = null;
+      const activeBtn = rail.querySelector(`${btnSelector}.active`) || btns[0];
+      curLeft = Number(ind.dataset.prevLeft);
+      if (!Number.isFinite(curLeft)) curLeft = activeBtn.offsetLeft;
+      curW = parseFloat(ind.style.width) || activeBtn.offsetWidth;
+      targetLeft = curLeft;
+      targetW = curW;
     });
 
     window.addEventListener("pointermove", (e) => {
       if (!dragging || e.pointerId !== pointerId) return;
       const dxTotal = Math.abs(e.clientX - startX);
-      if (!moved && dxTotal < 6) return;
+      if (!moved && dxTotal < 5) return;
 
       const btns = getBtns();
+      if (!btns.length) return;
       const rect = rail.getBoundingClientRect();
       const relX = e.clientX - rect.left + rail.scrollLeft;
 
@@ -766,12 +812,6 @@
         ind.classList.add("is-dragging");
       }
 
-      const now = performance.now();
-      const dt = Math.max(8, now - lastTs);
-      const vx = (e.clientX - lastX) / dt; // px/ms
-      lastX = e.clientX;
-      lastTs = now;
-
       const nearest = findNearestBtn(relX, btns);
       currentHovered = nearest;
       const lensW = nearest.offsetWidth;
@@ -779,31 +819,18 @@
       const maxLeft = btns[btns.length - 1].offsetLeft + btns[btns.length - 1].offsetWidth - lensW;
 
       let rawLeft = relX - lensW / 2;
-      if (rawLeft < minLeft) rawLeft = minLeft - (minLeft - rawLeft) * 0.22;
-      else if (rawLeft > maxLeft) rawLeft = maxLeft + (rawLeft - maxLeft) * 0.22;
+      if (rawLeft < minLeft) rawLeft = minLeft - (minLeft - rawLeft) * 0.24;
+      else if (rawLeft > maxLeft) rawLeft = maxLeft + (rawLeft - maxLeft) * 0.24;
 
-      const stretchX = 1.1 + Math.min(0.18, Math.abs(vx) * 0.12);
-      const squashY = 1.24 - Math.min(0.08, Math.abs(vx) * 0.05);
-
-      ind.style.width = `${lensW}px`;
-      ind.style.transform = `translate3d(${rawLeft.toFixed(1)}px, 0, 0) scaleX(${stretchX.toFixed(3)}) scaleY(${squashY.toFixed(3)})`;
-      ind.dataset.prevLeft = String(rawLeft);
-
-      // Real-time optical loupe magnification on tabs passing under the glass lens
-      const lensCenter = rawLeft + lensW / 2;
-      for (const b of btns) {
-        const bc = b.offsetLeft + b.offsetWidth / 2;
-        const dist = Math.abs(lensCenter - bc);
-        const prox = Math.max(0, 1 - dist / (lensW * 0.95));
-        const sc = 1 + prox * 0.14;
-        b.style.transform = `scale(${sc.toFixed(3)})`;
-        b.style.color = prox > 0.35 ? "#ffffff" : "";
-      }
+      targetLeft = rawLeft;
+      targetW = lensW;
+      if (!rafId) rafId = requestAnimationFrame(dragTick);
     });
 
     function finishScrub(e) {
       if (!dragging || (e && e.pointerId !== pointerId)) return;
       dragging = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       const btns = getBtns();
       resetBtnScales(btns);
       ind.classList.remove("is-dragging");
@@ -811,11 +838,11 @@
       if (moved && currentHovered) {
         const targetView = currentHovered.getAttribute("data-view");
         rail.dataset.suppressClick = "1";
-        setTimeout(() => { delete rail.dataset.suppressClick; }, 80);
+        setTimeout(() => { delete rail.dataset.suppressClick; }, 90);
         if (targetView && targetView !== STATE.currentView) {
           window.switchView(targetView);
         } else {
-          updateNavIndicator(false);
+          updateNavIndicator(true);
         }
       }
       moved = false;
@@ -2211,7 +2238,245 @@
 
   function renderAnalyticsView() {
     renderAnalyticsStatsBlock();
+    renderAnalyticsTrendsBlock();
     renderAnnualCalendarBlock();
+  }
+
+  window.setTrendMetric = function (m) {
+    STATE.trendMetric = m;
+    renderAnalyticsTrendsBlock();
+  };
+
+  window.setTrendGranularity = function (g) {
+    STATE.trendGranularity = g;
+    renderAnalyticsTrendsBlock();
+  };
+
+  window.showTrendTooltip = function (idx, e) {
+    const tip = document.getElementById("floating-tooltip");
+    const b = STATE.trendBuckets && STATE.trendBuckets[idx];
+    if (!tip || !b) return;
+    tip.innerHTML = `
+      <div class="mono" style="font-size:0.68rem;color:var(--ink-3);margin-bottom:4px">${escHtml(b.fullLabel)}</div>
+      <div class="mono" style="font-size:0.78rem;font-weight:700;color:var(--ink-1)">${b.dist.toFixed(1)} km • ${(b.timeMin / 60).toFixed(1)} h • ${b.sessions} séance${b.sessions > 1 ? "s" : ""}</div>
+      ${b.topSports ? `<div style="font-size:0.69rem;color:var(--ink-2);margin-top:3px">${escHtml(b.topSports)}</div>` : ""}
+    `;
+    window.moveDayTooltip(e);
+    tip.classList.add("visible");
+  };
+
+  function computeTrendBuckets(granularity) {
+    const all = getAllActivities().filter(a => !isCommuteActivity(a));
+    const now = new Date();
+    const buckets = [];
+
+    if (granularity === "month") {
+      // 12 derniers mois
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        buckets.push({
+          key,
+          label: `${MONTH_SHORT_FR[d.getMonth() + 1]}`,
+          fullLabel: `${MONTH_NAMES_FR[d.getMonth() + 1]} ${d.getFullYear()}`,
+          dist: 0,
+          timeMin: 0,
+          sessions: 0,
+          bySport: {}
+        });
+      }
+      const byKey = new Map(buckets.map(b => [b.key, b]));
+      all.forEach(a => {
+        const k = String(a.date || "").slice(0, 7);
+        const b = byKey.get(k);
+        if (!b) return;
+        b.dist += Number(a.dist_km || 0);
+        b.timeMin += Number(a.dur_min || 0);
+        b.sessions += 1;
+        const sm = getSportMeta(a.type, a.name);
+        b.bySport[sm.short] = (b.bySport[sm.short] || 0) + 1;
+      });
+    } else {
+      // 16 dernières semaines (Lundi -> Dimanche)
+      const dow = (now.getDay() + 6) % 7; // 0=Mon
+      const curMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+      for (let i = 15; i >= 0; i--) {
+        const mon = new Date(curMon.getFullYear(), curMon.getMonth(), curMon.getDate() - i * 7);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        const startStr = toYmd(mon);
+        const endStr = toYmd(sun);
+        buckets.push({
+          key: startStr,
+          startStr,
+          endStr,
+          label: `${mon.getDate()} ${MONTH_SHORT_FR[mon.getMonth() + 1]}`,
+          fullLabel: `Sem. ${mon.getDate()} ${MONTH_SHORT_FR[mon.getMonth() + 1]} – ${sun.getDate()} ${MONTH_SHORT_FR[sun.getMonth() + 1]}`,
+          dist: 0,
+          timeMin: 0,
+          sessions: 0,
+          bySport: {}
+        });
+      }
+      all.forEach(a => {
+        const ds = String(a.date || "");
+        if (!ds) return;
+        for (const b of buckets) {
+          if (ds >= b.startStr && ds <= b.endStr) {
+            b.dist += Number(a.dist_km || 0);
+            b.timeMin += Number(a.dur_min || 0);
+            b.sessions += 1;
+            const sm = getSportMeta(a.type, a.name);
+            b.bySport[sm.short] = (b.bySport[sm.short] || 0) + 1;
+            break;
+          }
+        }
+      });
+    }
+
+    buckets.forEach(b => {
+      const pairs = Object.entries(b.bySport).sort((x, y) => y[1] - x[1]).slice(0, 3);
+      b.topSports = pairs.map(([k, v]) => `${k}: ${v}`).join(" • ");
+    });
+    return buckets;
+  }
+
+  function renderAnalyticsTrendsBlock() {
+    const el = document.getElementById("analytics-trends-container");
+    if (!el) return;
+
+    const metric = STATE.trendMetric || "dist";
+    const gran = STATE.trendGranularity || "week";
+    const buckets = computeTrendBuckets(gran);
+    STATE.trendBuckets = buckets;
+
+    const cfg = metric === "time"
+      ? { label: "Temps d'entraînement", unit: "h", color: "#38bdf8", getVal: b => b.timeMin / 60, fmt: v => `${v.toFixed(1)} h` }
+      : (metric === "sessions"
+        ? { label: "Nombre de séances", unit: "séances", color: "#10b981", getVal: b => b.sessions, fmt: v => `${Math.round(v)}` }
+        : { label: "Distance cumulée", unit: "km", color: "#f59e0b", getVal: b => b.dist, fmt: v => `${v.toFixed(1)} km` });
+
+    const vals = buckets.map(cfg.getVal);
+    const maxV = Math.max(1, ...vals);
+    const niceMax = metric === "sessions" ? Math.ceil(maxV * 1.15) : Math.ceil((maxV * 1.15) / 5) * 5;
+    const sumV = vals.reduce((s, v) => s + v, 0);
+    const avgV = vals.length ? sumV / vals.length : 0;
+    const peakIdx = vals.indexOf(Math.max(...vals));
+    const lastV = vals[vals.length - 1] || 0;
+
+    // SVG dimensions
+    const W = 760, H = 220;
+    const padL = 44, padR = 16, padT = 18, padB = 30;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const stepX = buckets.length > 1 ? plotW / (buckets.length - 1) : plotW;
+
+    const pts = vals.map((v, i) => ({
+      x: padL + i * stepX,
+      y: padT + plotH - (v / (niceMax || 1)) * plotH,
+      v,
+      i
+    }));
+
+    // Smooth cubic bezier path (Catmull-Rom -> Bezier, clamped to baseline)
+    let lineD = "";
+    if (pts.length > 0) {
+      lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const cp1x = p1.x + (p2.x - p0.x) / 6;
+        const cp1y = Math.min(padT + plotH, Math.max(padT, p1.y + (p2.y - p0.y) / 6));
+        const cp2x = p2.x - (p3.x - p1.x) / 6;
+        const cp2y = Math.min(padT + plotH, Math.max(padT, p2.y - (p3.y - p1.y) / 6));
+        lineD += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+    }
+    const baseLineY = padT + plotH;
+    const areaD = pts.length ? `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${baseLineY} L ${pts[0].x.toFixed(1)} ${baseLineY} Z` : "";
+    const avgY = padT + plotH - (avgV / (niceMax || 1)) * plotH;
+
+    const yTicks = [0, 0.25, 0.5, 0.75, 1].map(f => {
+      const val = niceMax * f;
+      const y = padT + plotH - f * plotH;
+      const lbl = metric === "sessions" ? String(Math.round(val)) : (val >= 10 ? String(Math.round(val)) : val.toFixed(1));
+      return `
+        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+        <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="rgba(158,158,168,0.75)" font-size="9.5" font-family="JetBrains Mono, monospace">${lbl}</text>
+      `;
+    }).join("");
+
+    const xLabelStep = gran === "week" ? 2 : 1;
+    const xTicks = pts.map((p, i) => {
+      if (i % xLabelStep !== 0 && i !== pts.length - 1) return "";
+      return `<text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="rgba(158,158,168,0.8)" font-size="9.5" font-family="JetBrains Mono, monospace">${escHtml(buckets[i].label)}</text>`;
+    }).join("");
+
+    const gradId = `trendGrad_${metric}_${gran}`;
+    el.innerHTML = `
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
+          <div>
+            <div class="card-eyebrow">${icon("pulse", "ico-sm")} Courbes d'évolution</div>
+            <div class="card-title">${escHtml(cfg.label)} • ${gran === "week" ? "16 dernières semaines" : "12 derniers mois"}</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <div style="display:flex;gap:4px">
+              <button type="button" class="btn btn-sm ${metric === "dist" ? "btn-primary" : ""}" onclick="setTrendMetric('dist')">Distance</button>
+              <button type="button" class="btn btn-sm ${metric === "time" ? "btn-primary" : ""}" onclick="setTrendMetric('time')">Temps</button>
+              <button type="button" class="btn btn-sm ${metric === "sessions" ? "btn-primary" : ""}" onclick="setTrendMetric('sessions')">Séances</button>
+            </div>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="btn btn-sm ${gran === "week" ? "btn-primary" : ""}" onclick="setTrendGranularity('week')">Semaines</button>
+              <button type="button" class="btn btn-sm ${gran === "month" ? "btn-primary" : ""}" onclick="setTrendGranularity('month')">Mois</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="trend-kpi-strip">
+          <div class="bio-tile">
+            <div class="bio-head"><span>Période en cours</span></div>
+            <div class="bio-val num" style="color:${cfg.color}">${escHtml(cfg.fmt(lastV))}</div>
+            <div class="bio-sub">${escHtml(buckets[buckets.length - 1] ? buckets[buckets.length - 1].label : "")}</div>
+          </div>
+          <div class="bio-tile">
+            <div class="bio-head"><span>Moyenne / ${gran === "week" ? "sem." : "mois"}</span></div>
+            <div class="bio-val num">${escHtml(cfg.fmt(avgV))}</div>
+            <div class="bio-sub">Ligne pointillée</div>
+          </div>
+          <div class="bio-tile">
+            <div class="bio-head"><span>Pic max</span></div>
+            <div class="bio-val num">${escHtml(cfg.fmt(vals[peakIdx] || 0))}</div>
+            <div class="bio-sub">${escHtml(buckets[peakIdx] ? buckets[peakIdx].label : "--")}</div>
+          </div>
+        </div>
+
+        <div class="trend-chart-wrap">
+          <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            ${yTicks}
+            <line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W - padR}" y2="${avgY.toFixed(1)}" stroke="${cfg.color}" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <path d="${areaD}" fill="url(#${gradId})"/>
+            <path d="${lineD}" fill="none" stroke="${cfg.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            ${xTicks}
+            ${pts.map(p => `
+              <circle class="trend-node" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4"
+                fill="#0b0b0f" stroke="${cfg.color}" stroke-width="2"
+                onmouseenter="showTrendTooltip(${p.i}, event)"
+                onmousemove="moveDayTooltip(event)"
+                onmouseleave="hideDayTooltip()"
+                onclick="showTrendTooltip(${p.i}, event)"/>
+            `).join("")}
+          </svg>
+        </div>
+      </div>
+    `;
   }
 
   function renderAnalyticsStatsBlock() {

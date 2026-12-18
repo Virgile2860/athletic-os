@@ -348,6 +348,7 @@ def build():
     <section id="view-analytics" class="view-section">
       <div class="stack-lg">
         <div id="analytics-stats-container"></div>
+        <div id="analytics-trends-container"></div>
         <div id="analytics-calendar-container"></div>
       </div>
     </section>

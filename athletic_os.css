@@ -292,6 +292,12 @@ body {
   padding: 3px;
   overflow-x: auto;
   max-width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.nav-rail-wrap:active {
+  cursor: grabbing;
 }
 
 .nav-indicator {
@@ -1155,6 +1161,9 @@ body {
 .select,
 .textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: rgba(8, 8, 11, 0.85);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-recessed);
@@ -1165,6 +1174,22 @@ body {
   padding: 8px 11px;
   outline: none;
   transition: border-color 0.16s ease;
+}
+input[type="date"].input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 36px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  padding: 7px 9px;
+  color-scheme: dark;
+}
+input[type="date"].input::-webkit-date-and-time-value {
+  text-align: left;
 }
 .input:focus,
 .select:focus,
@@ -1454,7 +1479,8 @@ body {
 @media (max-width: 640px) {
   html { font-size: 14px; }
   button, a, .card-interactive { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .input, .textarea, .select { font-size: 16px; }
+  input[type="text"].input, input[type="password"].input, .textarea { font-size: 16px; }
+  input[type="date"].input, .select { font-size: 0.84rem; height: 38px; }
   .header-inner { padding: 8px 12px; gap: 6px; }
   .brand-cluster { gap: 8px; flex: 1; min-width: 0; }
   .brand-logo { width: 30px; height: 30px; border-radius: 8px; }
@@ -1724,5 +1750,51 @@ body {
   }
   .coach-msg {
     max-width: 95%;
+  }
+}
+
+
+/* ==========================================================================
+   ANALYTICS EVOLUTION CURVES (SEMAINE / MOIS)
+   ========================================================================== */
+.trend-chart-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(8, 8, 12, 0.55);
+  border: 1px solid var(--border-subtle);
+  padding: 12px 10px 8px;
+}
+.trend-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.trend-node {
+  cursor: pointer;
+  transition: r 0.16s ease, stroke-width 0.16s ease;
+}
+.trend-node:hover {
+  r: 6;
+  stroke-width: 2.5;
+}
+.trend-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 640px) {
+  .trend-kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .trend-kpi-strip .bio-tile {
+    padding: 8px 9px;
+  }
+  .trend-kpi-strip .bio-val {
+    font-size: 0.92rem;
   }
 }
