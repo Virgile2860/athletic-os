@@ -17,6 +17,7 @@ BASE_DIR = Path(__file__).parent
 sys.path.insert(0, str(BASE_DIR))
 
 import adaptive_planner
+import coach_ai
 import gps_tracks
 import sync_service
 import weeks_plan
@@ -68,6 +69,10 @@ ICO = {
     "chevL": svg_ico('<path d="M15 18l-6-6 6-6"/>', "ico-md"),
     "chevR": svg_ico('<path d="M9 18l6-6-6-6"/>', "ico-md"),
     "bag": svg_ico('<path d="M6 7V5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2"/><rect x="3" y="7" width="18" height="14" rx="2.5"/><path d="M9 11v4M15 11v4"/>', "ico-sm"),
+    "coach": svg_ico('<path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 21l1.5-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M12 8.2l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3z"/>', "ico-sm"),
+    "key": svg_ico('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M19 4l2 2"/>', "ico-sm"),
+    "send": svg_ico('<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>', "ico-sm"),
+    "trash": svg_ico('<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>', "ico-sm"),
 }
 
 
@@ -118,6 +123,7 @@ def build():
         now_dt=now,
     )
 
+    debriefs = coach_ai.load_debriefs_cache()
     boot_payload = {
         "generatedAt": now.isoformat(),
         "health": cache.get("health", {}),
@@ -131,6 +137,7 @@ def build():
         "weather": cache.get("weather", {}),
         "journal": journal,
         "gear": gear,
+        "debriefs": debriefs,
     }
 
     boot_json = json.dumps(boot_payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -199,6 +206,9 @@ def build():
         </button>
         <button type="button" class="nav-btn" data-view="workspace" onclick="switchView('workspace')">
           {ICO["book"]}<span>Carnet</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="coach" onclick="switchView('coach')">
+          {ICO["coach"]}<span>Coach IA</span>
         </button>
       </nav>
 
@@ -426,16 +436,83 @@ def build():
       </div>
     </section>
 
+    <!-- VIEW 7: COACH IA (GEMINI 4 HYDROGEN) -->
+    <section id="view-coach" class="view-section">
+      <div class="coach-layout">
+        <!-- SIDEBAR CONTEXTE & DEBRIEFS AUTO -->
+        <aside class="card coach-sidebar stack-md">
+          <div class="card-header" style="margin-bottom:0">
+            <div>
+              <div class="card-eyebrow">{ICO["coach"]} Coach Triathlon IA</div>
+              <div class="card-title">Gemini 4 • Contexte Live</div>
+            </div>
+            <button type="button" class="btn btn-icon btn-sm" onclick="toggleCoachSettings()" title="Configurer la clé API Gemini">
+              {ICO["key"]}
+            </button>
+          </div>
+
+          <div id="coach-status-pill" class="coach-status-bar mono"></div>
+
+          <div id="coach-settings-panel" class="bio-tile hidden" style="padding:11px;gap:8px">
+            <div style="font-size:0.71rem;font-weight:650;color:var(--ink-1)">Clé API Google AI Studio (Gemini)</div>
+            <div style="font-size:0.68rem;color:var(--ink-3);line-height:1.4">
+              Stockée uniquement dans ton navigateur (localStorage). Sur Mac, tu peux aussi la mettre dans <code>.env</code> (<code>GEMINI_API_KEY=...</code>).
+            </div>
+            <input type="password" id="coach-api-key-input" class="input mono" placeholder="AIza..." autocomplete="off">
+            <div style="display:flex;justify-content:flex-end;gap:6px">
+              <button type="button" class="btn btn-sm" onclick="clearCoachApiKey()">Effacer</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveCoachApiKey()">Enregistrer</button>
+            </div>
+          </div>
+
+          <div id="coach-context-snapshot" class="bio-tile" style="padding:11px;gap:6px"></div>
+
+          <div class="stack-sm">
+            <div class="card-eyebrow" style="display:flex;align-items:center;justify-content:space-between">
+              <span>Debriefs automatiques récents</span>
+              <span id="coach-debrief-count" class="mono" style="color:var(--ink-3)">0</span>
+            </div>
+            <div id="coach-debriefs-list" class="stack-sm"></div>
+          </div>
+        </aside>
+
+        <!-- CHAT INTERACTIF -->
+        <div class="card coach-chat-card">
+          <div class="coach-chat-header">
+            <div>
+              <div class="card-eyebrow">{ICO["sparkles"]} Session de coaching</div>
+              <div id="coach-focus-label" class="card-title" style="font-size:0.95rem">Questions générales &amp; séance du jour</div>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="resetCoachChat()" title="Nouvelle conversation">
+              {ICO["trash"]}<span>Nouveau</span>
+            </button>
+          </div>
+
+          <div id="coach-quick-chips" class="coach-chips-row no-scrollbar"></div>
+
+          <div id="coach-messages" class="coach-messages"></div>
+
+          <div class="coach-composer">
+            <textarea id="coach-input" rows="2" class="textarea coach-textarea" placeholder="Pose ta question au Coach (debrief de séance, adaptation vélo/CàP, récup, nutrition Cannes)..." onkeydown="handleCoachKeydown(event)"></textarea>
+            <button type="button" id="coach-send-btn" class="btn btn-primary coach-send-btn" onclick="sendCoachMessage()">
+              {ICO["send"]}<span>Envoyer</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- MOBILE FIXED BOTTOM CARBON NAVIGATION -->
   <nav class="mobile-bottom-nav" aria-label="Navigation mobile">
     <button type="button" class="mob-tab active" data-view="cockpit" onclick="switchView('cockpit')">{ICO["cockpit"]}<span>Cockpit</span></button>
-    <button type="button" class="mob-tab" data-view="program" onclick="switchView('program')">{ICO["calendar"]}<span>Programme</span></button>
-    <button type="button" class="mob-tab" data-view="map" onclick="switchView('map')">{ICO["map"]}<span>Carte GPS</span></button>
+    <button type="button" class="mob-tab" data-view="program" onclick="switchView('program')">{ICO["calendar"]}<span>Plan</span></button>
+    <button type="button" class="mob-tab" data-view="map" onclick="switchView('map')">{ICO["map"]}<span>Carte</span></button>
     <button type="button" class="mob-tab" data-view="analytics" onclick="switchView('analytics')">{ICO["chart"]}<span>Stats</span></button>
     <button type="button" class="mob-tab" data-view="physiology" onclick="switchView('physiology')">{ICO["heart"]}<span>Zones</span></button>
     <button type="button" class="mob-tab" data-view="workspace" onclick="switchView('workspace')">{ICO["book"]}<span>Carnet</span></button>
+    <button type="button" class="mob-tab" data-view="coach" onclick="switchView('coach')">{ICO["coach"]}<span>Coach</span></button>
   </nav>
 
   <!-- FLOATING CURSOR TOOLTIP -->

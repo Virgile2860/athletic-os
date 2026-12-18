@@ -44,6 +44,8 @@ jobs:
           echo "$GARTH_TOKENS_B64" | base64 -d | tar -xzf - -C .garth_tokens
 
       - name: Run Garmin Sync & Rebuild PWA (docs/index.html)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 sync_service.py
 
       - name: Cleanup tokens before commit
@@ -55,6 +57,7 @@ jobs:
           git config user.name "Athletic.os Bot"
           git config user.email "bot@athletic-os.local"
           git add sync_cache.json gps_tracks_cache.json docs/index.html docs/widget.json
+          [ -f debriefs_cache.json ] && git add debriefs_cache.json || true
           if git diff --cached --quiet; then
             echo "Aucun changement à publier."
           else

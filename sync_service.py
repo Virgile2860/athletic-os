@@ -876,6 +876,15 @@ def perform_sync(include_calendar=True, full_history=False):
     except Exception as e:
         print(f"[Cache] Erreur sauvegarde: {e}")
 
+    # Debrief automatique Coach IA (Gemini) pour les nouvelles activités récentes
+    try:
+        import coach_ai
+        n_deb = coach_ai.auto_debrief_recent_activities(payload, max_new=3, lookback_days=7)
+        if n_deb > 0:
+            print(f"[Coach AI] {n_deb} nouveau(x) debrief(s) automatique(s) généré(s).")
+    except Exception as e:
+        print(f"[Coach AI] Erreur debrief auto: {e}")
+
     # Régénération automatique du Hub HTML et synchronisation iCloud
     try:
         build_script = BASE_DIR / "build_hub_v5.py"

@@ -66,7 +66,10 @@
     locate: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
     arrowUpRight: '<path d="M7 17L17 7M8 7h9v9"/>',
     layers: '<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
-    bag: '<path d="M6 7V5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2"/><rect x="3" y="7" width="18" height="14" rx="2.5"/><path d="M9 11v4M15 11v4"/>'
+    bag: '<path d="M6 7V5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2"/><rect x="3" y="7" width="18" height="14" rx="2.5"/><path d="M9 11v4M15 11v4"/>',
+    coach: '<path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 21l1.5-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M12 8.2l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3z"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M19 4l2 2"/>',
+    send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>'
   };
 
   function icon(name, extraCls) {
@@ -145,6 +148,15 @@
     associations: loadAssociations(BOOT.associations || {}),
     journal: loadJournal(BOOT.journal || []),
     gear: loadGear(BOOT.gear || []),
+    debriefs: loadDebriefs(BOOT.debriefs || {}),
+
+    // Coach IA State
+    coachChat: loadCoachChat(),
+    coachInteractionId: null,
+    coachApiKey: loadCoachApiKey(),
+    coachServerKey: false,
+    coachLoading: false,
+    coachFocus: null,
 
     selectedWeek: null,
     calendarYear: new Date().getFullYear(),
@@ -182,6 +194,46 @@
       if (s) return Object.assign({}, defaults, JSON.parse(s));
     } catch (e) {}
     return Object.assign({}, defaults);
+  }
+
+  function loadDebriefs(defaults) {
+    const base = Object.assign({}, defaults || {});
+    try {
+      const s = localStorage.getItem("ATHLETIC_OS_DEBRIEFS_v1");
+      if (s) return Object.assign(base, JSON.parse(s));
+    } catch (e) {}
+    return base;
+  }
+
+  function saveDebriefs() {
+    try {
+      localStorage.setItem("ATHLETIC_OS_DEBRIEFS_v1", JSON.stringify(STATE.debriefs));
+    } catch (e) {}
+  }
+
+  function loadCoachApiKey() {
+    try {
+      return localStorage.getItem("ATHLETIC_OS_GEMINI_KEY_v1") || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function loadCoachChat() {
+    try {
+      const s = localStorage.getItem("ATHLETIC_OS_COACH_CHAT_v1");
+      if (s) {
+        const arr = JSON.parse(s);
+        if (Array.isArray(arr)) return arr.slice(-30);
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function saveCoachChat() {
+    try {
+      localStorage.setItem("ATHLETIC_OS_COACH_CHAT_v1", JSON.stringify(STATE.coachChat.slice(-30)));
+    } catch (e) {}
   }
 
   function saveAssociations() {
@@ -596,7 +648,7 @@
   }
 
   window.switchView = function (viewId) {
-    const valid = ["cockpit", "program", "map", "analytics", "physiology", "workspace"];
+    const valid = ["cockpit", "program", "map", "analytics", "physiology", "workspace", "coach"];
     if (!valid.includes(viewId)) viewId = "cockpit";
     STATE.currentView = viewId;
 
@@ -626,6 +678,8 @@
       renderPhysiologyView();
     } else if (viewId === "workspace") {
       renderWorkspaceView();
+    } else if (viewId === "coach") {
+      renderCoachView();
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -2544,6 +2598,28 @@
         }
       }
 
+      const deb = STATE.debriefs[String(a.id)];
+      const debriefHtml = deb && deb.text ? `
+        <div class="debrief-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+            <span class="card-eyebrow" style="color:var(--c-bike)">${icon("coach", "ico-sm")} Debrief Coach IA</span>
+            <div style="display:flex;gap:5px">
+              <button type="button" class="btn btn-sm" onclick="openCoachForActivity('${dateStr}','${a.id}')">${icon("coach", "ico-sm")}<span>En discuter</span></button>
+              <button type="button" class="btn btn-sm" id="debrief-btn-${a.id}" onclick="requestActivityDebrief('${dateStr}','${a.id}',true)">${icon("refresh", "ico-sm")}<span>Régénérer</span></button>
+            </div>
+          </div>
+          <div class="coach-md" style="font-size:0.76rem;color:var(--ink-2)">${renderCoachMarkdown(deb.text)}</div>
+        </div>
+      ` : `
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span style="font-size:0.7rem;color:var(--ink-3)">Debrief Coach IA disponible à la demande</span>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn btn-sm" onclick="openCoachForActivity('${dateStr}','${a.id}')">${icon("coach", "ico-sm")}<span>Discuter</span></button>
+            <button type="button" class="btn btn-primary btn-sm" id="debrief-btn-${a.id}" onclick="requestActivityDebrief('${dateStr}','${a.id}',false)">${icon("sparkles", "ico-sm")}<span>Générer debrief</span></button>
+          </div>
+        </div>
+      `;
+
       return `
         <div class="bio-tile" style="padding:12px;gap:6px;border-color:${isAssoc ? "rgba(16,185,129,0.35)" : "var(--border-subtle)"}">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -2559,6 +2635,7 @@
           <div class="mono" style="font-size:0.74rem;color:var(--ink-2)">${escHtml(a.metrics || "")}</div>
           ${a.description ? `<div style="font-size:0.74rem;color:var(--ink-2);font-style:italic">Note Garmin : « ${escHtml(a.description)} »</div>` : ""}
           ${lapsHtml}
+          ${debriefHtml}
         </div>
       `;
     }).join("") : `<div style="font-size:0.78rem;color:var(--ink-3);padding:8px 0">Aucune activité Garmin enregistrée à cette date.</div>`;
@@ -3318,15 +3395,6 @@
   };
 
   async function fetchAutoSync(force) {
-    if (!IS_LOCAL_SERVER) {
-      if (force) location.reload();
-      const txtEl = document.getElementById("sync-btn-label");
-      if (txtEl && BOOT.generatedAt) {
-        const dt = new Date(BOOT.generatedAt);
-        if (!Number.isNaN(dt.getTime())) txtEl.textContent = `Cloud ${String(dt.getHours()).padStart(2, "0")}h${String(dt.getMinutes()).padStart(2, "0")}`;
-      }
-      return;
-    }
     const spinEl = document.getElementById("sync-btn-icon");
     const txtEl = document.getElementById("sync-btn-label");
     if (spinEl) spinEl.classList.add("is-spinning");
@@ -3398,6 +3466,543 @@
   }
 
   // ==========================================================================
+  // 15B. COACH IA (GEMINI 4 HYDROGEN — INTERACTIONS API & DEBRIEF AUTO)
+  // ==========================================================================
+  const GEMINI_DIRECT_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions";
+  const GEMINI_DIRECT_MODEL = "gemini-4-hydrogen";
+  const GEMINI_API_REVISION = "2026-05-20";
+
+  const ATHLETE_PROFILE_PROMPT = [
+    "Athlète : Virgile Bausset, étudiant EPFL (Lausanne).",
+    "Objectif A : Triathlon L de Cannes le 25 avril 2027 (26 semaines S-25 -> S-0).",
+    "Profil : 190 cm, 74.5 kg, 8.2% masse grasse, 39 kg masse musculaire squelettique.",
+    "Zones FC : Garmin %FCR. Natation : bassin 25 m (analyser les laps .FIT quand présents).",
+    "Vélo : Specialized Venge (patins carbone, route sèche en hiver à Lausanne sinon Home-Trainer, piscine ou ski).",
+    "Style : français, direct, pragmatique, bienveillant, concis, chiffré, zéro emoji."
+  ].join("\n");
+
+  function renderCoachMarkdown(raw) {
+    const clean = stripEmojis(String(raw || ""));
+    const lines = clean.split(/\r?\n/);
+    let html = "";
+    let inList = false;
+
+    const fmtInline = (s) => escHtml(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        if (inList) { html += "</ul>"; inList = false; }
+        continue;
+      }
+      if (/^[-*•]\s+/.test(trimmed)) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += `<li>${fmtInline(trimmed.replace(/^[-*•]\s+/, ""))}</li>`;
+      } else if (/^#{1,3}\s+/.test(trimmed)) {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += `<p><strong>${fmtInline(trimmed.replace(/^#{1,3}\s+/, ""))}</strong></p>`;
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += `<p>${fmtInline(trimmed)}</p>`;
+      }
+    }
+    if (inList) html += "</ul>";
+    return html || "<p>--</p>";
+  }
+
+  function extractGeminiText(resp) {
+    if (!resp || typeof resp !== "object") return "";
+    if (Array.isArray(resp.steps) && resp.steps.length > 0) {
+      const chunks = [];
+      for (let i = resp.steps.length - 1; i >= 0; i--) {
+        const st = resp.steps[i];
+        if (st && st.type === "model_output" && Array.isArray(st.content)) {
+          const t = st.content.filter(b => b && b.type === "text" && b.text).map(b => b.text).join("");
+          if (t) chunks.unshift(t);
+        } else if (chunks.length > 0) {
+          break;
+        }
+      }
+      if (chunks.length > 0) return chunks.join("\n").trim();
+    }
+    if (Array.isArray(resp.outputs)) {
+      return resp.outputs.filter(o => o && o.text).map(o => o.text).join("\n").trim();
+    }
+    return "";
+  }
+
+  function getRecentActivitiesList(limit) {
+    const out = [];
+    const dates = Object.keys(STATE.activitiesByDate || {}).sort().reverse();
+    for (const d of dates) {
+      const arr = Array.isArray(STATE.activitiesByDate[d]) ? STATE.activitiesByDate[d] : [];
+      for (const a of arr) {
+        out.push({ date: d, activity: a });
+        if (out.length >= (limit || 6)) return out;
+      }
+    }
+    return out;
+  }
+
+  function findPlannedForDate(dateStr) {
+    for (const w of Object.values(STATE.weeksData || {})) {
+      if (w && Array.isArray(w.days)) {
+        const found = w.days.find(d => d.fullDate === dateStr);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  function formatActivityCompact(dateStr, a) {
+    let s = `[${dateStr}] ${stripEmojis(a.name || "Séance")} (${a.type || "other"}) — ${a.metrics || ""}`;
+    if (a.description) s += ` | Note: ${a.description}`;
+    if (Array.isArray(a.laps) && a.laps.length > 0) {
+      const active = a.laps.filter(l => !l.is_rest && Number(l.dist_m || 0) > 0).slice(0, 12);
+      if (active.length > 0) {
+        s += " | Laps .FIT: " + active.map((l, i) => `#${i + 1} ${l.dist_m}m ${l.pace_100m || ""}${l.swolf ? " SW" + l.swolf : ""}`).join(", ");
+      }
+    }
+    return s;
+  }
+
+  function buildLiveCoachContext(focusObj) {
+    const todayStr = getTodayStr();
+    const curWk = getCurrentWeekNumber();
+    const daysLeft = getDaysToCannes();
+    const live = computeLiveTelemetry();
+    const h = STATE.health || {};
+    const wx = (STATE.weather && STATE.weather.current) || {};
+    const todayPlan = findPlannedForDate(todayStr);
+    const wkObj = STATE.weeksData[curWk] || STATE.weeksData[String(curWk)];
+
+    const lines = [
+      `Aujourd'hui : ${todayStr} | Cannes L : J-${daysLeft} | Semaine ${getWeekCountdownCode(curWk)}`,
+      `Readiness live : ${live.score ?? "--"}/100 (${live.label || "--"}) | Récup restante : ${live.recFormatted || "--"}`,
+      `Santé : VFC ${h.hrv_last_night ?? "--"} ms (${h.hrv_status || ""}) | Sommeil ${h.sleep_formatted || "--"} (score ${h.sleep_score ?? "--"}) | FC Repos ${h.resting_hr ?? "--"} bpm | Body Battery ${h.body_battery_current ?? "--"}/100 | Charge aiguë ${h.acute_tl ?? "--"}`,
+    ];
+    if (wx.temp != null) {
+      lines.push(`Météo Lausanne : ${Math.round(wx.temp)}°C (vent ${Math.round(wx.wind || 0)} km/h)`);
+    }
+    if (todayPlan) {
+      lines.push(`Séance prévue aujourd'hui : ${stripEmojis(todayPlan.title)} (${todayPlan.volume || ""}) — ${stripEmojis(todayPlan.detail || "")}`);
+      if (todayPlan.adapted && todayPlan.adapt_reason) {
+        lines.push(`Adaptation auto active : ${stripEmojis(todayPlan.adapt_reason)}`);
+      }
+    }
+    if (wkObj && Array.isArray(wkObj.days)) {
+      lines.push("Plan de la semaine :");
+      wkObj.days.forEach(d => {
+        const doneActs = getActivitiesForDate(d.fullDate);
+        const st = doneActs.length > 0 ? `FAIT (${doneActs.map(x => stripEmojis(x.name)).join(", ")})` : "À faire";
+        lines.push(`- ${d.dayName} ${d.fullDate}: ${stripEmojis(d.title)} [${st}]`);
+      });
+    }
+    const recent = getRecentActivitiesList(5);
+    if (recent.length > 0) {
+      lines.push("5 dernières activités Garmin :");
+      recent.forEach(item => lines.push("- " + formatActivityCompact(item.date, item.activity)));
+    }
+    if (focusObj && focusObj.activity) {
+      lines.push("SÉANCE CIBLÉE PAR VIRGILE :");
+      lines.push(formatActivityCompact(focusObj.date, focusObj.activity));
+    }
+    return lines.join("\n");
+  }
+
+  async function checkCoachServerStatus() {
+    if (!SERVER_URL) return;
+    try {
+      const r = await fetch(`${SERVER_URL}/api/coach/status`, { cache: "no-store" });
+      if (r.ok) {
+        const d = await r.json();
+        STATE.coachServerKey = Boolean(d.hasServerKey);
+        if (STATE.currentView === "coach") renderCoachStatus();
+      }
+    } catch (e) {}
+  }
+
+  function renderCoachStatus() {
+    const el = document.getElementById("coach-status-pill");
+    if (!el) return;
+    const hasKey = STATE.coachServerKey || Boolean(STATE.coachApiKey);
+    const modeLabel = STATE.coachServerKey
+      ? "Serveur Mac (.env) • gemini-4-hydrogen"
+      : (STATE.coachApiKey ? "Clé navigateur • gemini-4-hydrogen" : "Clé API Gemini requise");
+    const dotColor = hasKey ? "var(--c-ok)" : "var(--c-warn)";
+    el.innerHTML = `
+      <span style="display:flex;align-items:center;gap:7px;min-width:0">
+        <span class="coach-status-dot" style="background:${dotColor}"></span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(modeLabel)}</span>
+      </span>
+      ${!hasKey ? `<button type="button" class="btn btn-sm" style="padding:2px 7px;font-size:0.65rem" onclick="toggleCoachSettings(true)">Configurer</button>` : ""}
+    `;
+  }
+
+  window.toggleCoachSettings = function (forceOpen) {
+    const panel = document.getElementById("coach-settings-panel");
+    const inp = document.getElementById("coach-api-key-input");
+    if (!panel) return;
+    const show = typeof forceOpen === "boolean" ? forceOpen : panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !show);
+    if (show && inp) {
+      inp.value = STATE.coachApiKey || "";
+      inp.focus();
+    }
+  };
+
+  window.saveCoachApiKey = function () {
+    const inp = document.getElementById("coach-api-key-input");
+    if (!inp) return;
+    const val = inp.value.trim();
+    STATE.coachApiKey = val;
+    try { localStorage.setItem("ATHLETIC_OS_GEMINI_KEY_v1", val); } catch (e) {}
+    toggleCoachSettings(false);
+    renderCoachStatus();
+  };
+
+  window.clearCoachApiKey = function () {
+    STATE.coachApiKey = "";
+    try { localStorage.removeItem("ATHLETIC_OS_GEMINI_KEY_v1"); } catch (e) {}
+    const inp = document.getElementById("coach-api-key-input");
+    if (inp) inp.value = "";
+    renderCoachStatus();
+  };
+
+  window.resetCoachChat = function () {
+    STATE.coachChat = [];
+    STATE.coachInteractionId = null;
+    STATE.coachFocus = null;
+    saveCoachChat();
+    renderCoachView();
+  };
+
+  window.handleCoachKeydown = function (e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      window.sendCoachMessage();
+    }
+  };
+
+  window.askCoachPrompt = function (text) {
+    const inp = document.getElementById("coach-input");
+    if (inp) inp.value = text;
+    window.sendCoachMessage();
+  };
+
+  window.openCoachForActivity = function (dateStr, actId) {
+    const acts = getActivitiesForDate(dateStr);
+    const act = acts.find(a => String(a.id) === String(actId));
+    closeModal("workout-modal");
+    STATE.coachFocus = act ? { date: dateStr, activity: act } : null;
+    STATE.coachInteractionId = null;
+    switchView("coach");
+    const inp = document.getElementById("coach-input");
+    if (act && inp) {
+      inp.placeholder = `Question sur « ${stripEmojis(act.name)} » (${dateStr})...`;
+      inp.focus();
+    }
+  };
+
+  async function callDirectGemini(prompt, systemInstruction, previousInteractionId, maxTokens) {
+    if (!STATE.coachApiKey) {
+      return { ok: false, error: "Aucune clé API Gemini configurée. Clique sur l'icône clé en haut à gauche du Coach IA pour coller ta clé Google AI Studio." };
+    }
+    const body = {
+      model: GEMINI_DIRECT_MODEL,
+      system_instruction: systemInstruction,
+      input: prompt,
+      generation_config: { max_output_tokens: maxTokens || 1200 }
+    };
+    if (previousInteractionId) body.previous_interaction_id = previousInteractionId;
+    try {
+      const r = await fetch(GEMINI_DIRECT_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": STATE.coachApiKey,
+          "Api-Revision": GEMINI_API_REVISION
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${r.status}`;
+        return { ok: false, error: `Erreur API Gemini : ${msg}` };
+      }
+      const text = extractGeminiText(data);
+      if (!text) return { ok: false, error: "Réponse vide reçue de Gemini." };
+      return { ok: true, text, interaction_id: data.id || null, model: GEMINI_DIRECT_MODEL };
+    } catch (e) {
+      return { ok: false, error: `Erreur réseau Gemini : ${e.message || e}` };
+    }
+  }
+
+  async function callCoachBackendOrDirect(message) {
+    const ctx = buildLiveCoachContext(STATE.coachFocus);
+    if (SERVER_URL && (STATE.coachServerKey || !STATE.coachApiKey)) {
+      try {
+        const r = await fetch(`${SERVER_URL}/api/coach`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            context: ctx,
+            previousInteractionId: STATE.coachInteractionId,
+            apiKey: STATE.coachApiKey || undefined
+          })
+        });
+        const data = await r.json();
+        if (data && (data.ok || data.error)) return data;
+      } catch (e) {
+        if (!STATE.coachApiKey) {
+          return { ok: false, error: "Serveur local inaccessible et aucune clé API navigateur configurée." };
+        }
+      }
+    }
+    const sysInst = [
+      "Tu es le coach triathlon personnel intégré à ATHLETIC.OS pour Virgile Bausset.",
+      "Réponds en français, sans aucun emoji, de façon directe, pragmatique, précise et bienveillante.",
+      "Appuie-toi sur ses données Garmin/plan réelles ci-dessous.",
+      "",
+      ATHLETE_PROFILE_PROMPT,
+      "",
+      "Télémétrie & contexte temps réel :",
+      ctx
+    ].join("\n");
+    return callDirectGemini(message, sysInst, STATE.coachInteractionId, 1400);
+  }
+
+  window.sendCoachMessage = async function () {
+    if (STATE.coachLoading) return;
+    const inp = document.getElementById("coach-input");
+    const msg = inp ? inp.value.trim() : "";
+    if (!msg) return;
+
+    if (!STATE.coachServerKey && !STATE.coachApiKey) {
+      toggleCoachSettings(true);
+    }
+
+    inp.value = "";
+    STATE.coachChat.push({ role: "user", text: msg, ts: new Date().toISOString() });
+    STATE.coachLoading = true;
+    saveCoachChat();
+    renderCoachMessages();
+
+    const res = await callCoachBackendOrDirect(msg);
+    STATE.coachLoading = false;
+    if (res && res.ok) {
+      if (res.interaction_id) STATE.coachInteractionId = res.interaction_id;
+      STATE.coachChat.push({ role: "ai", text: res.text, ts: new Date().toISOString(), model: res.model || GEMINI_DIRECT_MODEL });
+    } else {
+      STATE.coachChat.push({ role: "ai", text: `**Erreur** : ${(res && res.error) || "Impossible de joindre Gemini."}`, ts: new Date().toISOString(), isError: true });
+    }
+    saveCoachChat();
+    renderCoachMessages();
+  };
+
+  window.requestActivityDebrief = async function (dateStr, actId, force) {
+    const btn = document.getElementById(`debrief-btn-${actId}`);
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `${icon("refresh", "ico-sm")}<span>Analyse...</span>`;
+    }
+    const acts = getActivitiesForDate(dateStr);
+    const act = acts.find(a => String(a.id) === String(actId));
+    if (!act) return;
+    const planned = findPlannedForDate(dateStr);
+
+    let res = null;
+    if (SERVER_URL && (STATE.coachServerKey || !STATE.coachApiKey)) {
+      try {
+        const r = await fetch(`${SERVER_URL}/api/debrief`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            activity: act,
+            date: dateStr,
+            planned: planned || null,
+            force: Boolean(force),
+            apiKey: STATE.coachApiKey || undefined
+          })
+        });
+        res = await r.json();
+      } catch (e) {}
+    }
+
+    if (!res) {
+      const sysInst = [
+        "Tu es le coach triathlon personnel de Virgile Bausset dans ATHLETIC.OS.",
+        "Réponds en français, sans aucun emoji, de façon directe, précise et chiffrée.",
+        "Structure ton debrief en 3 sections courtes avec titres en gras :",
+        "**Bilan clé** (1 à 2 phrases)",
+        "**Analyse technique & physio** (2 à 4 puces chiffrées)",
+        "**Suite & récupération** (1 à 2 recommandations concrètes pour 24-48h)",
+        "",
+        ATHLETE_PROFILE_PROMPT
+      ].join("\n");
+      const prompt = [
+        "Fais le debrief concis de cette séance :",
+        formatActivityCompact(dateStr, act),
+        planned ? `Séance planifiée : ${stripEmojis(planned.title)} (${planned.volume || ""})` : "",
+        `État du jour : ${buildLiveCoachContext(null).split("\n").slice(0, 3).join(" | ")}`
+      ].filter(Boolean).join("\n\n");
+
+      const direct = await callDirectGemini(prompt, sysInst, null, 800);
+      if (direct.ok) {
+        res = {
+          ok: true,
+          debrief: {
+            activity_id: String(act.id),
+            date: dateStr,
+            name: act.name || "Séance",
+            type: act.type || "other",
+            generated_at: new Date().toISOString(),
+            model: direct.model,
+            text: direct.text
+          }
+        };
+      } else {
+        res = direct;
+      }
+    }
+
+    if (res && res.ok && res.debrief) {
+      STATE.debriefs[String(act.id)] = res.debrief;
+      saveDebriefs();
+      if (STATE.modalDate === dateStr) openWorkoutModal(dateStr);
+      if (STATE.currentView === "coach") renderCoachView();
+    } else {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `${icon("sparkles", "ico-sm")}<span>Réessayer</span>`;
+      }
+      alert((res && res.error) || "Configure ta clé API Gemini dans l'onglet Coach IA pour générer un debrief.");
+    }
+  };
+
+  function renderCoachMessages() {
+    const box = document.getElementById("coach-messages");
+    if (!box) return;
+    if (STATE.coachChat.length === 0 && !STATE.coachLoading) {
+      box.innerHTML = `
+        <div class="coach-msg coach-msg-ai" style="max-width:100%">
+          <div class="coach-msg-meta mono"><span>Coach IA • Gemini 4</span><span>En ligne</span></div>
+          <div class="coach-md">
+            <p><strong>Prêt pour ton coaching.</strong> J'ai accès en direct à ta télémétrie Garmin (Readiness, VFC, sommeil, récupération), ta météo à Lausanne, tes dernières séances (dont les laps <code>.FIT</code>) et ton plan Cannes L.</p>
+            <p>Clique sur un raccourci ci-dessus ou pose directement ta question.</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    let html = STATE.coachChat.map(m => {
+      const isUser = m.role === "user";
+      const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
+      return `
+        <div class="coach-msg ${isUser ? "coach-msg-user" : "coach-msg-ai"}">
+          <div class="coach-msg-meta mono">
+            <span>${isUser ? "Virgile" : "Coach IA"}</span>
+            <span>${escHtml(timeStr)}</span>
+          </div>
+          <div class="coach-md">${isUser ? `<p>${escHtml(m.text).replace(/\n/g, "<br>")}</p>` : renderCoachMarkdown(m.text)}</div>
+        </div>
+      `;
+    }).join("");
+
+    if (STATE.coachLoading) {
+      html += `
+        <div class="coach-msg coach-msg-ai">
+          <div class="coach-typing mono">
+            <span class="coach-typing-dot"></span>
+            <span class="coach-typing-dot"></span>
+            <span class="coach-typing-dot"></span>
+            <span>Analyse télémétrie en cours...</span>
+          </div>
+        </div>
+      `;
+    }
+    box.innerHTML = html;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderCoachView() {
+    renderCoachStatus();
+
+    const snap = document.getElementById("coach-context-snapshot");
+    if (snap) {
+      const live = computeLiveTelemetry();
+      const todayStr = getTodayStr();
+      const todayPlan = findPlannedForDate(todayStr);
+      const recent = getRecentActivitiesList(1)[0];
+      snap.innerHTML = `
+        <div style="font-size:0.66rem;font-weight:680;color:var(--ink-3);text-transform:uppercase">Contexte injecté automatiquement</div>
+        <div class="mono" style="font-size:0.72rem;color:var(--ink-1)">Readiness ${live.score ?? "--"}/100 • Récup ${live.recFormatted || "--"} • ${getWeekCountdownCode(getCurrentWeekNumber())}</div>
+        <div style="font-size:0.72rem;color:var(--ink-2)">Jour : <strong>${escHtml(todayPlan ? stripEmojis(todayPlan.title) : "Repos")}</strong></div>
+        ${recent ? `<div style="font-size:0.7rem;color:var(--ink-3)">Dernière : ${escHtml(recent.date)} — ${escHtml(stripEmojis(recent.activity.name))}</div>` : ""}
+      `;
+    }
+
+    const focusLbl = document.getElementById("coach-focus-label");
+    if (focusLbl) {
+      focusLbl.textContent = STATE.coachFocus && STATE.coachFocus.activity
+        ? `Focus : ${stripEmojis(STATE.coachFocus.activity.name)} (${STATE.coachFocus.date})`
+        : "Questions générales & séance du jour";
+    }
+
+    const chips = document.getElementById("coach-quick-chips");
+    if (chips) {
+      const wkCode = getWeekCountdownCode(getCurrentWeekNumber());
+      const prompts = STATE.coachFocus && STATE.coachFocus.activity
+        ? [
+            "Fais-moi un debrief détaillé de cette séance",
+            "Est-ce que mon cardio / allure est cohérent avec l'objectif Cannes L ?",
+            "Comment ajuster mes prochaines 48h après cette séance ?"
+          ]
+        : [
+            "Debrief ma dernière séance Garmin",
+            "Que penses-tu de ma séance du jour vu ma forme actuelle ?",
+            "Comment gérer ma récupération aujourd'hui ?",
+            `Fais le bilan de ma semaine ${wkCode}`
+          ];
+      chips.innerHTML = prompts.map(p => `<button type="button" class="coach-chip" onclick="askCoachPrompt('${escHtml(p).replace(/'/g, "\\'")}')">${escHtml(p)}</button>`).join("");
+    }
+
+    const debList = document.getElementById("coach-debriefs-list");
+    const debCount = document.getElementById("coach-debrief-count");
+    const allDebs = Object.values(STATE.debriefs || {})
+      .filter(d => d && d.text)
+      .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    if (debCount) debCount.textContent = String(allDebs.length);
+    if (debList) {
+      if (allDebs.length === 0) {
+        debList.innerHTML = `<div style="font-size:0.72rem;color:var(--ink-3)">Aucun debrief généré pour le moment. Ouvre une séance Garmin ou configure ta clé API pour activer le debrief automatique.</div>`;
+      } else {
+        debList.innerHTML = allDebs.slice(0, 5).map(d => {
+          const sm = getSportMeta(d.type, d.name);
+          return `
+            <div class="debrief-item" onclick="openWorkoutModal('${escHtml(d.date)}')">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px">
+                <span style="display:flex;align-items:center;gap:5px;font-size:0.74rem;font-weight:650;color:var(--ink-1);min-width:0">
+                  <span style="color:${sm.hex}">${icon(sm.icon, "ico-sm")}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(stripEmojis(d.name))}</span>
+                </span>
+                <span class="mono" style="font-size:0.65rem;color:var(--ink-3);flex-shrink:0">${escHtml(d.date)}</span>
+              </div>
+              <div style="font-size:0.69rem;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escHtml(stripEmojis(d.summary || d.text.slice(0, 120)))}</div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    renderCoachMessages();
+  }
+
+  // ==========================================================================
   // 16. BOOTSTRAP
   // ==========================================================================
   function initApp() {
@@ -3453,6 +4058,7 @@
 
     setTimeout(() => fetchAutoSync(false), 300);
     setTimeout(() => refreshWeatherLive(), 500);
+    setTimeout(() => checkCoachServerStatus(), 650);
   }
 
   if (document.readyState === "loading") {
