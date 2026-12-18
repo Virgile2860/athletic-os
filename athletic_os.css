@@ -318,14 +318,14 @@ body {
   background: transparent;
   color: var(--ink-2);
   font-family: inherit;
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   font-weight: 560;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
   flex-shrink: 0;
   transition: color 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);

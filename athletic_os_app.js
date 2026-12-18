@@ -3650,8 +3650,8 @@
     const wkObj = STATE.weeksData[curWk] || STATE.weeksData[String(curWk)];
 
     const lines = [
-      `Aujourd'hui : ${todayStr} | Cannes L : J-${daysLeft} | Semaine ${getWeekCountdownCode(curWk)}`,
-      `Readiness live : ${live.score ?? "--"}/100 (${live.label || "--"}) | Récup restante : ${live.recFormatted || "--"}`,
+      `Aujourd'hui : ${todayStr} | Cannes L : J-${daysLeft} | Semaine ${getCountdownCode(curWk)}`,
+      `Readiness live : ${live.liveScore ?? "--"}/100 (${live.liveLabel || "--"}) | Récup restante : ${(live.rec && live.rec.formatted) || "--"}`,
       `Santé : VFC ${h.hrv_last_night ?? "--"} ms (${h.hrv_status || ""}) | Sommeil ${h.sleep_formatted || "--"} (score ${h.sleep_score ?? "--"}) | FC Repos ${h.resting_hr ?? "--"} bpm | Body Battery ${h.body_battery_current ?? "--"}/100 | Charge aiguë ${h.acute_tl ?? "--"}`,
     ];
     if (wx.temp != null) {
@@ -3989,17 +3989,22 @@
     saveCoachChat();
     renderCoachMessages();
 
-    const res = await callCoachBackendOrDirect(msg);
-    STATE.coachLoading = false;
-    if (res && res.ok) {
-      if (res.interaction_id) STATE.coachInteractionId = res.interaction_id;
-      if (Array.isArray(res.memory)) { STATE.coachMemory = res.memory.slice(-25); saveCoachMemory(); }
-      STATE.coachChat.push({ role: "ai", text: res.text, ts: new Date().toISOString(), model: res.model || GEMINI_DIRECT_MODEL });
-    } else {
-      STATE.coachChat.push({ role: "ai", text: `**Erreur** : ${(res && res.error) || "Impossible de joindre Gemini."}`, ts: new Date().toISOString(), isError: true });
+    try {
+      const res = await callCoachBackendOrDirect(msg);
+      if (res && res.ok) {
+        if (res.interaction_id) STATE.coachInteractionId = res.interaction_id;
+        if (Array.isArray(res.memory)) { STATE.coachMemory = res.memory.slice(-25); saveCoachMemory(); }
+        STATE.coachChat.push({ role: "ai", text: res.text, ts: new Date().toISOString(), model: res.model || GEMINI_DIRECT_MODEL });
+      } else {
+        STATE.coachChat.push({ role: "ai", text: `**Erreur** : ${(res && res.error) || "Impossible de joindre Gemini."}`, ts: new Date().toISOString(), isError: true });
+      }
+    } catch (e) {
+      STATE.coachChat.push({ role: "ai", text: `**Erreur** : ${e && e.message ? e.message : e}`, ts: new Date().toISOString(), isError: true });
+    } finally {
+      STATE.coachLoading = false;
+      saveCoachChat();
+      renderCoachView();
     }
-    saveCoachChat();
-    renderCoachView();
   };
 
   window.requestActivityDebrief = async function (dateStr, actId, force) {
@@ -4139,7 +4144,7 @@
       const recent = getRecentActivitiesList(1)[0];
       snap.innerHTML = `
         <div style="font-size:0.66rem;font-weight:680;color:var(--ink-3);text-transform:uppercase">Contexte injecté automatiquement</div>
-        <div class="mono" style="font-size:0.72rem;color:var(--ink-1)">Readiness ${live.score ?? "--"}/100 • Récup ${live.recFormatted || "--"} • ${getWeekCountdownCode(getCurrentWeekNumber())}</div>
+        <div class="mono" style="font-size:0.72rem;color:var(--ink-1)">Readiness ${live.liveScore ?? "--"}/100 • Récup ${(live.rec && live.rec.formatted) || "--"} • ${getCountdownCode(getCurrentWeekNumber())}</div>
         <div style="font-size:0.72rem;color:var(--ink-2)">Jour : <strong>${escHtml(todayPlan ? stripEmojis(todayPlan.title) : "Repos")}</strong></div>
         ${recent ? `<div style="font-size:0.7rem;color:var(--ink-3)">Dernière : ${escHtml(recent.date)} — ${escHtml(stripEmojis(recent.activity.name))}</div>` : ""}
       `;
@@ -4154,7 +4159,7 @@
 
     const chips = document.getElementById("coach-quick-chips");
     if (chips) {
-      const wkCode = getWeekCountdownCode(getCurrentWeekNumber());
+      const wkCode = getCountdownCode(getCurrentWeekNumber());
       const prompts = STATE.coachFocus && STATE.coachFocus.activity
         ? [
             "Fais-moi un debrief détaillé de cette séance",
