@@ -191,14 +191,16 @@ body {
   position: sticky;
   top: 0;
   z-index: 60;
-  background-color: var(--bg-glass);
+  background-color: rgba(11, 11, 15, 0.56);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.25) 100%),
-    var(--carbon-weave-card);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border-bottom: 1px solid var(--border-subtle);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 45%, rgba(0, 0, 0, 0.22) 100%);
+  backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
+  -webkit-backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 28px rgba(0, 0, 0, 0.45);
   padding-top: env(safe-area-inset-top, 0px);
 }
 
@@ -273,15 +275,20 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Recessed CNC Carbon Navigation Rail */
+/* Liquid Glass Navigation Capsule */
 .nav-rail-wrap {
   position: relative;
   display: flex;
   align-items: center;
-  background: var(--bg-elev-2);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-recessed);
-  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 4px 16px rgba(0, 0, 0, 0.35);
+  border-radius: 14px;
   padding: 3px;
   overflow-x: auto;
   max-width: 100%;
@@ -292,12 +299,15 @@ body {
   top: 3px;
   bottom: 3px;
   left: 0;
-  background: linear-gradient(180deg, #ffffff 0%, #dcdce2 100%);
-  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 229, 238, 0.88) 100%);
+  border-radius: 10px;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
   z-index: 0;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 10px rgba(0, 0, 0, 0.42),
+    0 0 14px rgba(255, 255, 255, 0.14);
 }
 
 .nav-btn {
@@ -444,15 +454,17 @@ body {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border-radius: 9px;
-  background: var(--bg-elev-2);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-recessed);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.32);
   font-size: 0.76rem;
   color: var(--ink-2);
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+  transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s ease, background 0.16s ease;
 }
 .weather-pill:hover {
   border-color: var(--border-strong);
@@ -518,17 +530,29 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    460px circle at var(--mx, -500px) var(--my, -500px),
-    var(--proximity-glow),
-    transparent 45%
-  );
+  background:
+    radial-gradient(
+      210px circle at var(--mx, -500px) var(--my, -500px),
+      rgba(255, 255, 255, 0.085),
+      transparent 62%
+    ),
+    radial-gradient(
+      340px 230px at var(--tx, -500px) var(--ty, -500px),
+      rgba(245, 196, 120, calc(0.055 + var(--mv, 0) * 0.045)),
+      transparent 68%
+    ),
+    radial-gradient(
+      460px 300px at var(--t2x, -500px) var(--t2y, -500px),
+      rgba(148, 185, 255, calc(0.032 + var(--mv, 0) * 0.038)),
+      transparent 72%
+    );
   opacity: 0;
-  transition: opacity 0.26s ease;
+  transition: opacity 0.34s ease;
   pointer-events: none;
   z-index: 0;
 }
-.card:hover::before {
+.card:hover::before,
+.card.trail-active::before {
   opacity: 1;
 }
 .card > * {
@@ -1050,14 +1074,18 @@ body {
   max-width: 680px;
   max-height: 88vh;
   overflow-y: auto;
-  background-color: var(--bg-elev-1);
+  background-color: rgba(14, 14, 19, 0.78);
   background-image:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 45%, rgba(0, 0, 0, 0.4) 100%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 38%, rgba(0, 0, 0, 0.38) 100%),
     var(--carbon-weave-card);
-  border: 1px solid var(--border-strong);
-  border-radius: 16px;
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
   padding: 22px;
-  box-shadow: var(--shadow-float);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 24px 60px rgba(0, 0, 0, 0.72);
   animation: sheetPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes sheetPop {
@@ -1275,35 +1303,44 @@ body {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    left: 10px;
+    right: 10px;
     z-index: 75;
-    background-color: var(--bg-glass);
-    background-image: var(--carbon-weave-card);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    border-top: 1px solid var(--border-subtle);
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background-color: rgba(14, 14, 20, 0.62);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(0, 0, 0, 0.24) 100%);
+    backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
+    -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 22px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+      0 12px 34px rgba(0, 0, 0, 0.62);
+    padding: 5px 5px;
+    gap: 2px;
   }
   .mob-tab {
     appearance: none;
-    border: none;
+    border: 1px solid transparent;
     background: transparent;
     color: var(--ink-3);
     font-family: inherit;
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     font-weight: 560;
-    padding: 5px 2px;
-    border-radius: 8px;
+    padding: 6px 2px;
+    min-height: 44px;
+    border-radius: 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2.5px;
     cursor: pointer;
     min-width: 0;
-    transition: color 0.16s ease, transform 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: color 0.18s ease, transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
   }
   .mob-tab span:last-child {
     max-width: 100%;
@@ -1314,6 +1351,9 @@ body {
   .mob-tab.active {
     color: var(--ink-1);
     font-weight: 680;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.06) 100%);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 10px rgba(0, 0, 0, 0.3);
   }
   .mob-tab:active {
     transform: scale(0.92);
@@ -1322,20 +1362,26 @@ body {
 
 @media (max-width: 640px) {
   html { font-size: 14px; }
-  .header-inner { padding: 8px 11px; gap: 8px; }
+  button, a, .card-interactive { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .input, .textarea, .select { font-size: 16px; }
+  .header-inner { padding: 8px 12px; gap: 6px; }
   .brand-cluster { gap: 8px; flex: 1; min-width: 0; }
-  .brand-logo { width: 30px; height: 30px; }
+  .brand-logo { width: 30px; height: 30px; border-radius: 8px; }
   .brand-name { font-size: 0.84rem; }
-  .brand-meta { font-size: 0.64rem; max-width: 135px; }
+  .brand-meta { font-size: 0.64rem; max-width: 128px; }
   .header-actions { gap: 5px; }
-  .weather-pill { padding: 5px 8px; font-size: 0.72rem; }
+  .weather-pill { padding: 5px 8px; font-size: 0.72rem; border-radius: 10px; }
   .weather-pill .weather-extra { display: none; }
-  .btn-wrapped { padding: 6px 8px; font-size: 0.72rem; }
+  .btn-wrapped { padding: 6px 8px; font-size: 0.72rem; border-radius: 10px; }
   .btn-wrapped .wrapped-label-long { display: none; }
-  #btn-carbon-finish { width: 30px; height: 30px; padding: 5px; }
-  #btn-sync-garmin { width: 30px; height: 30px; padding: 5px; }
+  #btn-carbon-finish { width: 31px; height: 31px; padding: 5px; border-radius: 10px; }
+  #btn-sync-garmin { width: 31px; height: 31px; padding: 5px; border-radius: 10px; }
   #sync-btn-label { display: none; }
-  .app-main { padding: 14px 12px 92px; }
+  .app-main { padding: 12px 11px calc(98px + env(safe-area-inset-bottom, 0px)); }
+  .card { padding: 14px; border-radius: 16px; }
+  .coach-chat-card { min-height: 58dvh; padding: 13px; }
+  .coach-textarea { min-height: 42px; padding: 9px 11px; }
+  .coach-send-btn { height: 42px; padding: 0 12px; }
   .biomarker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .months-grid { grid-template-columns: 1fr; }
   .grid-7 { grid-template-columns: 1fr; }
@@ -1361,12 +1407,17 @@ body {
   }
   .story-nav-arrow { display: none; }
   .story-frame {
-    height: calc(100vh - 24px);
+    height: calc(100dvh - 20px);
     max-width: 100%;
-    border-radius: 18px;
+    border-radius: 20px;
   }
-  .modal-backdrop { padding: 10px; align-items: flex-end; }
-  .modal-sheet { border-radius: 18px 18px 14px 14px; padding: 17px; max-height: 90vh; }
+  .modal-backdrop { padding: 0; align-items: flex-end; }
+  .modal-sheet {
+    border-radius: 24px 24px 0 0;
+    padding: 16px 15px calc(22px + env(safe-area-inset-bottom, 0px));
+    max-height: 90dvh;
+    border-bottom: none;
+  }
 }
 
 

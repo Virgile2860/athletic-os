@@ -711,24 +711,66 @@
   };
 
   function setupProximityHighlight() {
+    if (window.matchMedia && !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
     let rafId = null;
-    let lastX = 0;
-    let lastY = 0;
-    let lastCard = null;
+    let activeCard = null;
+    let targetX = 0, targetY = 0;
+    let curX = 0, curY = 0;
+    let trailX = 0, trailY = 0;
+    let tail2X = 0, tail2Y = 0;
+    let vel = 0;
+
+    function tick() {
+      rafId = null;
+      if (!activeCard) return;
+
+      const dx = targetX - curX;
+      const dy = targetY - curY;
+      curX += dx * 0.42;
+      curY += dy * 0.42;
+      trailX += (curX - trailX) * 0.16;
+      trailY += (curY - trailY) * 0.16;
+      tail2X += (trailX - tail2X) * 0.11;
+      tail2Y += (trailY - tail2Y) * 0.11;
+
+      const speed = Math.hypot(curX - trailX, curY - trailY);
+      vel = Math.min(1, speed / 42);
+
+      activeCard.style.setProperty("--mx", `${curX.toFixed(1)}px`);
+      activeCard.style.setProperty("--my", `${curY.toFixed(1)}px`);
+      activeCard.style.setProperty("--tx", `${trailX.toFixed(1)}px`);
+      activeCard.style.setProperty("--ty", `${trailY.toFixed(1)}px`);
+      activeCard.style.setProperty("--t2x", `${tail2X.toFixed(1)}px`);
+      activeCard.style.setProperty("--t2y", `${tail2Y.toFixed(1)}px`);
+      activeCard.style.setProperty("--mv", vel.toFixed(3));
+
+      const residual = Math.hypot(targetX - tail2X, targetY - tail2Y);
+      if (residual > 0.6) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        activeCard.style.setProperty("--mv", "0");
+      }
+    }
+
     window.addEventListener("pointermove", (e) => {
-      lastX = e.clientX;
-      lastY = e.clientY;
       const card = e.target && e.target.closest ? e.target.closest(".card") : null;
-      lastCard = card;
-      if (!rafId && card) {
-        rafId = requestAnimationFrame(() => {
-          rafId = null;
-          if (lastCard) {
-            const rect = lastCard.getBoundingClientRect();
-            lastCard.style.setProperty("--mx", `${lastX - rect.left}px`);
-            lastCard.style.setProperty("--my", `${lastY - rect.top}px`);
-          }
-        });
+      if (card !== activeCard) {
+        if (activeCard) activeCard.classList.remove("trail-active");
+        activeCard = card;
+        if (activeCard) {
+          const rect = activeCard.getBoundingClientRect();
+          targetX = curX = trailX = tail2X = e.clientX - rect.left;
+          targetY = curY = trailY = tail2Y = e.clientY - rect.top;
+          activeCard.classList.add("trail-active");
+        }
+      }
+      if (activeCard) {
+        const rect = activeCard.getBoundingClientRect();
+        targetX = e.clientX - rect.left;
+        targetY = e.clientY - rect.top;
+        if (!rafId) rafId = requestAnimationFrame(tick);
       }
     }, { passive: true });
   }
