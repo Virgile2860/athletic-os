@@ -7,25 +7,25 @@
 
 :root,
 [data-theme="dark"] {
-  --bg-canvas: #14171f;
-  --bg-elev-1: #1b1f2a;
-  --bg-elev-2: #151922;
-  --bg-elev-3: #242937;
-  --bg-glass: rgba(24, 28, 38, 0.72);
+  --bg-canvas: #131418;
+  --bg-elev-1: #191b20;
+  --bg-elev-2: #14151a;
+  --bg-elev-3: #22252c;
+  --bg-glass: rgba(22, 24, 30, 0.74);
   --bg-hover: rgba(255, 255, 255, 0.065);
   --bg-active-pill: #f4f5f8;
   --fg-active-pill: #111318;
 
-  /* Authentic 12x12 Retina 2x2 Twill Carbon Fiber Micro-Weave (Satin Graphite Clearcoat) */
-  --carbon-weave-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='12' height='12' fill='%231a1e28'/%3E%3Cpath d='M0 0h6v3H0zM3 3h6v3H3zM6 6h6v3H6zM9 9h3v3H9zM0 9h3v3H0z' fill='%23232836'/%3E%3Cpath d='M0 0h6v1H0zM3 3h6v1H3zM6 6h6v1H6zM9 9h3v1H9zM0 9h3v1H0z' fill='%2330374a' fill-opacity='0.7'/%3E%3Cpath d='M6 0h6v3H6zM9 3h3v3H9zM0 3h3v3H0zM0 6h6v3H0zM3 9h6v3H3z' fill='%23161923'/%3E%3C/svg%3E");
+  /* Authentic High-Contrast 12x12 Retina 2x2 Twill Carbon Fiber Micro-Weave (Graphite Satin) */
+  --carbon-weave-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='12' height='12' fill='%23121317'/%3E%3Cpath d='M0 0h6v3H0zM3 3h6v3H3zM6 6h6v3H6zM9 9h3v3H9zM0 9h3v3H0z' fill='%2323262e'/%3E%3Cpath d='M0 0h6v1H0zM3 3h6v1H3zM6 6h6v1H6zM9 9h3v1H9zM0 9h3v1H0z' fill='%23393d49' fill-opacity='0.85'/%3E%3Cpath d='M6 0h6v3H6zM9 3h3v3H9zM0 3h3v3H0zM0 6h6v3H0zM3 9h6v3H3z' fill='%2316181d'/%3E%3C/svg%3E");
 
-  /* Fine Unidirectional (UD) Graphite Carbon Chassis Striation */
+  /* Visible 2x2 Graphite Carbon Chassis Weave */
   --carbon-ud-chassis: repeating-linear-gradient(
     -45deg,
-    #14171f 0px,
-    #14171f 3px,
-    #181c26 3px,
-    #181c26 6px
+    #111216 0px,
+    #111216 3px,
+    #191b21 3px,
+    #191b21 6px
   );
 
   --border-subtle: rgba(255, 255, 255, 0.105);
@@ -33,9 +33,9 @@
   --border-focus: rgba(255, 255, 255, 0.38);
   --proximity-glow: rgba(255, 255, 255, 0.085);
 
-  --ink-1: #f5f7fb;
-  --ink-2: #b4bac8;
-  --ink-3: #848c9e;
+  --ink-1: #f5f6f8;
+  --ink-2: #b4b8c2;
+  --ink-3: #838896;
   --ink-inv: #111318;
 
   /* Anodized Motorsport / Triathlon Discipline Accents */
@@ -59,45 +59,51 @@
   --c-low: #ef4444;
   --c-low-soft: rgba(239, 68, 68, 0.16);
 
-  --shadow-card: 0 10px 26px -8px rgba(0, 0, 0, 0.44),
+  --shadow-card: 0 10px 26px -8px rgba(0, 0, 0, 0.5),
                  inset 0 1px 0 rgba(255, 255, 255, 0.11),
-                 inset 0 -1px 0 rgba(0, 0, 0, 0.42);
-  --shadow-recessed: inset 0 1px 3px rgba(0, 0, 0, 0.45),
+                 inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --shadow-recessed: inset 0 1px 3px rgba(0, 0, 0, 0.52),
                      0 1px 0 rgba(255, 255, 255, 0.05);
-  --shadow-float: 0 24px 52px -12px rgba(0, 0, 0, 0.65),
+  --shadow-float: 0 24px 52px -12px rgba(0, 0, 0, 0.7),
                   0 0 0 1px rgba(255, 255, 255, 0.14);
   --track-bg: rgba(255, 255, 255, 0.1);
 }
 
-/* Alternate Finish: Luminous Titanium-Silver Carbon (Daylight UD) */
+/* Alternate Finish: Silver-Graphite 3K Carbon (Daylight High-Visibility Weave) */
 [data-theme="light"] {
-  --bg-canvas: #202532;
-  --bg-elev-1: #282e3d;
-  --bg-elev-2: #212634;
-  --bg-elev-3: #31384a;
-  --bg-glass: rgba(36, 42, 56, 0.76);
+  --bg-canvas: #1f2127;
+  --bg-elev-1: #272a32;
+  --bg-elev-2: #202229;
+  --bg-elev-3: #30343e;
+  --bg-glass: rgba(34, 37, 45, 0.78);
   --bg-hover: rgba(255, 255, 255, 0.08);
   --bg-active-pill: #f4f5f8;
   --fg-active-pill: #111318;
 
-  --carbon-weave-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='12' height='12' fill='%23272d3c'/%3E%3Cpath d='M0 0h6v3H0zM3 3h6v3H3zM6 6h6v3H6zM9 9h3v3H9zM0 9h3v3H0z' fill='%2330374a'/%3E%3Cpath d='M0 0h6v1H0zM3 3h6v1H3zM6 6h6v1H6zM9 9h3v1H9zM0 9h3v1H0z' fill='%233e475e' fill-opacity='0.7'/%3E%3Cpath d='M6 0h6v3H6zM9 3h3v3H9zM0 3h3v3H0zM0 6h6v3H0zM3 9h6v3H3z' fill='%23222735'/%3E%3C/svg%3E");
-  --carbon-ud-chassis: radial-gradient(circle at 50% 0%, #2c3345 0%, #1d222e 75%);
+  --carbon-weave-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='12' height='12' fill='%231d1f25'/%3E%3Cpath d='M0 0h6v3H0zM3 3h6v3H3zM6 6h6v3H6zM9 9h3v3H9zM0 9h3v3H0z' fill='%23313540'/%3E%3Cpath d='M0 0h6v1H0zM3 3h6v1H3zM6 6h6v1H6zM9 9h3v1H9zM0 9h3v1H0z' fill='%234a5060' fill-opacity='0.9'/%3E%3Cpath d='M6 0h6v3H6zM9 3h3v3H9zM0 3h3v3H0zM0 6h6v3H0zM3 9h6v3H3z' fill='%2323262e'/%3E%3C/svg%3E");
+  --carbon-ud-chassis: repeating-linear-gradient(
+    -45deg,
+    #1c1e24 0px,
+    #1c1e24 3px,
+    #252830 3px,
+    #252830 6px
+  );
 
-  --border-subtle: rgba(255, 255, 255, 0.13);
-  --border-strong: rgba(255, 255, 255, 0.24);
-  --border-focus: rgba(255, 255, 255, 0.44);
-  --proximity-glow: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.26);
+  --border-focus: rgba(255, 255, 255, 0.45);
+  --proximity-glow: rgba(255, 255, 255, 0.11);
 
-  --ink-1: #f8faff;
-  --ink-2: #c5cbd9;
-  --ink-3: #959eb3;
+  --ink-1: #f8f9fb;
+  --ink-2: #c6cad4;
+  --ink-3: #959ba8;
   --ink-inv: #111318;
 
-  --shadow-card: 0 10px 24px -8px rgba(0, 0, 0, 0.36),
+  --shadow-card: 0 10px 24px -8px rgba(0, 0, 0, 0.4),
                  inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --shadow-recessed: inset 0 1px 2px rgba(0, 0, 0, 0.36),
+  --shadow-recessed: inset 0 1px 2px rgba(0, 0, 0, 0.4),
                      0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-float: 0 24px 52px -12px rgba(0, 0, 0, 0.55),
+  --shadow-float: 0 24px 52px -12px rgba(0, 0, 0, 0.58),
                   0 0 0 1px rgba(255, 255, 255, 0.16);
   --track-bg: rgba(255, 255, 255, 0.12);
 }
