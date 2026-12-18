@@ -3536,13 +3536,12 @@
   // ==========================================================================
   // 15B. COACH IA (GEMINI 4 HYDROGEN — INTERACTIONS API & DEBRIEF AUTO)
   // ==========================================================================
-  const GEMINI_DIRECT_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions";
+  const GEMINI_DIRECT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
   const GEMINI_DIRECT_MODEL = "gemini-3.5-flash-lite";
   const GEMINI_DIRECT_MODELS = [
     { name: "gemini-3.5-flash-lite", thinking: "minimal" },
     { name: "gemini-4-hydrogen", thinking: null }
   ];
-  const GEMINI_API_REVISION = "2026-05-20";
 
   const ATHLETE_PROFILE_PROMPT = [
     "Athlète : Virgile Bausset, étudiant EPFL (Lausanne).",
@@ -3894,13 +3893,11 @@
       const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
       const tId = ctrl ? setTimeout(() => ctrl.abort(), 18000) : null;
       try {
-        const r = await fetch(GEMINI_DIRECT_ENDPOINT, {
+        const r = await fetch(`${GEMINI_DIRECT_ENDPOINT}?key=${encodeURIComponent(STATE.coachApiKey)}`, {
           method: "POST",
           signal: ctrl ? ctrl.signal : undefined,
           headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": STATE.coachApiKey,
-            "Api-Revision": GEMINI_API_REVISION
+            "Content-Type": "application/json"
           },
           body: JSON.stringify(body)
         });
