@@ -663,14 +663,42 @@
     applyTheme(STATE.theme === "dark" ? "light" : "dark");
   };
 
-  function updateNavIndicator() {
-    const rail = document.getElementById("primary-nav-rail");
-    const ind = document.getElementById("primary-nav-indicator");
-    if (!rail || !ind) return;
-    const activeBtn = rail.querySelector(`.nav-btn[data-view="${STATE.currentView}"]`);
-    if (!activeBtn) return;
-    ind.style.width = `${activeBtn.offsetWidth}px`;
-    ind.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+  let _navMorphTimer = null;
+  function moveGlassLens(rail, ind, activeBtn, animate) {
+    if (!rail || !ind || !activeBtn) return;
+    const targetLeft = activeBtn.offsetLeft;
+    const targetWidth = activeBtn.offsetWidth;
+    if (!targetWidth) return;
+
+    const prevLeft = Number(ind.dataset.prevLeft);
+    const hasMoved = animate && Number.isFinite(prevLeft) && Math.abs(targetLeft - prevLeft) > 4;
+
+    ind.style.width = `${targetWidth}px`;
+    if (hasMoved) {
+      ind.classList.add("is-morphing");
+      // Optical Liquid Glass loupe stretch + lift during glide, then spring settle
+      ind.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1.14) scaleY(1.18)`;
+      clearTimeout(ind._morphT);
+      ind._morphT = setTimeout(() => {
+        ind.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1) scaleY(1)`;
+        setTimeout(() => ind.classList.remove("is-morphing"), 220);
+      }, 135);
+    } else {
+      ind.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1) scaleY(1)`;
+    }
+    ind.dataset.prevLeft = String(targetLeft);
+  }
+
+  function updateNavIndicator(animate) {
+    const dRail = document.getElementById("primary-nav-rail");
+    const dInd = document.getElementById("primary-nav-indicator");
+    const dBtn = dRail ? dRail.querySelector(`.nav-btn[data-view="${STATE.currentView}"]`) : null;
+    moveGlassLens(dRail, dInd, dBtn, animate);
+
+    const mRail = document.getElementById("mobile-nav-rail");
+    const mInd = document.getElementById("mobile-nav-indicator");
+    const mBtn = mRail ? mRail.querySelector(`.mob-tab[data-view="${STATE.currentView}"]`) : null;
+    moveGlassLens(mRail, mInd, mBtn, animate);
   }
 
   window.switchView = function (viewId) {
@@ -688,7 +716,7 @@
       btn.classList.toggle("active", btn.getAttribute("data-view") === viewId);
     });
 
-    updateNavIndicator();
+    updateNavIndicator(true);
 
     if (viewId === "cockpit") {
       renderCockpit();
@@ -4245,12 +4273,12 @@
     renderHeaderClock();
     renderHeaderWeather();
     renderCockpit();
-    updateNavIndicator();
+    updateNavIndicator(true);
     setupProximityHighlight();
     setTimeout(() => initOrRefreshMiniMap(), 120);
 
     window.addEventListener("resize", () => {
-      updateNavIndicator();
+      updateNavIndicator(true);
       if (mainMap && STATE.currentView === "map") mainMap.invalidateSize();
       if (miniMap && STATE.currentView === "cockpit") miniMap.invalidateSize();
     });

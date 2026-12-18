@@ -299,15 +299,49 @@ body {
   top: 3px;
   bottom: 3px;
   left: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 229, 238, 0.88) 100%);
-  border-radius: 10px;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 52%, rgba(255, 255, 255, 0.16) 100%);
+  backdrop-filter: blur(14px) saturate(220%) brightness(1.18);
+  -webkit-backdrop-filter: blur(14px) saturate(220%) brightness(1.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 11px;
+  transition:
+    transform 0.42s cubic-bezier(0.34, 1.38, 0.64, 1),
+    width 0.36s cubic-bezier(0.34, 1.28, 0.64, 1),
+    filter 0.28s ease;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
+  will-change: transform, width;
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 2px 10px rgba(0, 0, 0, 0.42),
-    0 0 14px rgba(255, 255, 255, 0.14);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 16px rgba(0, 0, 0, 0.42),
+    0 0 18px rgba(255, 255, 255, 0.08);
+}
+.nav-indicator::after,
+.mob-nav-indicator::after {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  background: radial-gradient(ellipse at 50% 25%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 48%, transparent 72%);
+  opacity: 0.55;
+  transform: scale(0.92);
+  transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.nav-indicator.is-morphing,
+.mob-nav-indicator.is-morphing {
+  filter: brightness(1.26) saturate(240%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.24),
+    0 8px 24px rgba(0, 0, 0, 0.52),
+    0 0 24px rgba(255, 255, 255, 0.16);
+}
+.nav-indicator.is-morphing::after,
+.mob-nav-indicator.is-morphing::after {
+  opacity: 0.95;
+  transform: scale(1.22, 1.15);
 }
 
 .nav-btn {
@@ -337,8 +371,10 @@ body {
   transform: scale(0.96);
 }
 .nav-btn.active {
-  color: #09090b;
-  font-weight: 680;
+  color: #ffffff;
+  font-weight: 660;
+  transform: scale(1.045);
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.28);
 }
 .nav-badge {
   font-size: 0.67rem;
@@ -348,8 +384,8 @@ body {
   font-weight: 640;
 }
 .nav-btn.active .nav-badge {
-  background: rgba(9, 9, 11, 0.14);
-  color: #09090b;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 
 /* Right Action Cluster */
@@ -1320,7 +1356,32 @@ body {
     padding: 5px 5px;
     gap: 2px;
   }
+  .mob-nav-indicator {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.15) 100%);
+    backdrop-filter: blur(14px) saturate(230%) brightness(1.18);
+    -webkit-backdrop-filter: blur(14px) saturate(230%) brightness(1.18);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 17px;
+    transition:
+      transform 0.44s cubic-bezier(0.34, 1.42, 0.64, 1),
+      width 0.36s cubic-bezier(0.34, 1.3, 0.64, 1),
+      filter 0.28s ease;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    will-change: transform, width;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+      0 4px 16px rgba(0, 0, 0, 0.45);
+  }
   .mob-tab {
+    position: relative;
+    z-index: 1;
     appearance: none;
     border: 1px solid transparent;
     background: transparent;
@@ -1340,7 +1401,7 @@ body {
     min-width: 0;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
-    transition: color 0.18s ease, transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+    transition: color 0.2s ease, transform 0.32s cubic-bezier(0.34, 1.45, 0.64, 1);
   }
   .mob-tab span:last-child {
     max-width: 100%;
@@ -1349,11 +1410,10 @@ body {
     white-space: nowrap;
   }
   .mob-tab.active {
-    color: var(--ink-1);
+    color: #ffffff;
     font-weight: 680;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.06) 100%);
-    border-color: rgba(255, 255, 255, 0.18);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 10px rgba(0, 0, 0, 0.3);
+    transform: scale(1.07);
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.28);
   }
   .mob-tab:active {
     transform: scale(0.92);

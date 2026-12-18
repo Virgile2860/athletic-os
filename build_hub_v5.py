@@ -526,7 +526,8 @@ def build():
   </main>
 
   <!-- MOBILE FIXED BOTTOM CARBON NAVIGATION -->
-  <nav class="mobile-bottom-nav" aria-label="Navigation mobile">
+  <nav id="mobile-nav-rail" class="mobile-bottom-nav" aria-label="Navigation mobile">
+    <div id="mobile-nav-indicator" class="mob-nav-indicator"></div>
     <button type="button" class="mob-tab active" data-view="cockpit" onclick="switchView('cockpit')">{ICO["cockpit"]}<span>Cockpit</span></button>
     <button type="button" class="mob-tab" data-view="program" onclick="switchView('program')">{ICO["calendar"]}<span>Plan</span></button>
     <button type="button" class="mob-tab" data-view="map" onclick="switchView('map')">{ICO["map"]}<span>Carte</span></button>
