@@ -23,8 +23,11 @@ HANDOFF_PATH = BASE_DIR / "coach_handoff.md"
 ATHLETE_NOTES_PATH = BASE_DIR / "athlete_notes.md"
 ENV_PATH = BASE_DIR / ".env"
 
-GEMINI_MODEL = "gemini-4-hydrogen"
-GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_MODELS = [
+    ("gemini-3.5-flash-lite", "minimal"),
+    ("gemini-4-hydrogen", None),
+]
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions"
 API_REVISION = "2026-05-20"
 
@@ -265,25 +268,25 @@ def call_gemini(
     api_key: str,
     previous_interaction_id: str | None = None,
     max_output_tokens: int = 1200,
-    timeout: int = 40,
+    timeout: int = 18,
 ) -> dict:
-    """Appelle Gemini Interactions API (v1) avec fallback automatique en cas de 503/429."""
+    """Appelle Gemini Interactions API (v1) rapide (~2-3s) avec fallback automatique."""
     if not api_key:
         return {"ok": False, "error": "Clé API Gemini manquante (GEMINI_API_KEY)."}
 
     ssl_ctx = _get_ssl_context()
     last_err = "Erreur inconnue Gemini"
 
-    for idx, model_name in enumerate(GEMINI_MODELS):
+    for idx, (model_name, thinking_lvl) in enumerate(GEMINI_MODELS):
+        gen_cfg: dict = {"max_output_tokens": max_output_tokens}
+        if thinking_lvl:
+            gen_cfg["thinking_level"] = thinking_lvl
         body: dict = {
             "model": model_name,
             "system_instruction": system_instruction,
             "input": prompt,
-            "generation_config": {
-                "max_output_tokens": max_output_tokens,
-            },
+            "generation_config": gen_cfg,
         }
-        # previous_interaction_id uniquement sur le premier essai (lié au modèle initial)
         if previous_interaction_id and idx == 0:
             body["previous_interaction_id"] = previous_interaction_id
 

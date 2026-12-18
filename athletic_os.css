@@ -1373,6 +1373,9 @@ body {
 /* ==========================================================================
    COACH IA & DEBRIEF AUTOMATIQUE (FULL CARBON MONOCOQUE)
    ========================================================================== */
+.hidden {
+  display: none !important;
+}
 .coach-layout {
   display: grid;
   grid-template-columns: 330px minmax(0, 1fr);

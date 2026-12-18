@@ -3495,8 +3495,11 @@
   // 15B. COACH IA (GEMINI 4 HYDROGEN — INTERACTIONS API & DEBRIEF AUTO)
   // ==========================================================================
   const GEMINI_DIRECT_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions";
-  const GEMINI_DIRECT_MODEL = "gemini-4-hydrogen";
-  const GEMINI_DIRECT_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
+  const GEMINI_DIRECT_MODEL = "gemini-3.5-flash-lite";
+  const GEMINI_DIRECT_MODELS = [
+    { name: "gemini-3.5-flash-lite", thinking: "minimal" },
+    { name: "gemini-4-hydrogen", thinking: null }
+  ];
   const GEMINI_API_REVISION = "2026-05-20";
 
   const ATHLETE_PROFILE_PROMPT = [
@@ -3663,13 +3666,13 @@
     } catch (e) {}
   }
 
-  function renderCoachStatus() {
+  function renderCoachStatus(flashMsg) {
     const el = document.getElementById("coach-status-pill");
     if (!el) return;
     const hasKey = STATE.coachServerKey || Boolean(STATE.coachApiKey);
-    const modeLabel = STATE.coachServerKey
-      ? "Serveur Mac (.env) • gemini-4-hydrogen"
-      : (STATE.coachApiKey ? "Clé navigateur • gemini-4-hydrogen" : "Clé API Gemini requise");
+    const modeLabel = flashMsg || (STATE.coachServerKey
+      ? "Serveur Mac (.env) • Gemini rapide"
+      : (STATE.coachApiKey ? "Clé enregistrée • Gemini rapide" : "Clé API Gemini requise"));
     const dotColor = hasKey ? "var(--c-ok)" : "var(--c-warn)";
     el.innerHTML = `
       <span style="display:flex;align-items:center;gap:7px;min-width:0">
@@ -3698,8 +3701,10 @@
     const val = inp.value.trim();
     STATE.coachApiKey = val;
     try { localStorage.setItem("ATHLETIC_OS_GEMINI_KEY_v1", val); } catch (e) {}
+    inp.blur();
     toggleCoachSettings(false);
-    renderCoachStatus();
+    renderCoachStatus(val ? "Clé API enregistrée ✓" : "Clé effacée");
+    setTimeout(() => renderCoachStatus(), 2500);
   };
 
   window.clearCoachApiKey = function () {
@@ -3833,17 +3838,23 @@
     }
     let lastErr = "Impossible de joindre Gemini.";
     for (let i = 0; i < GEMINI_DIRECT_MODELS.length; i++) {
-      const modelName = GEMINI_DIRECT_MODELS[i];
+      const mCfg = GEMINI_DIRECT_MODELS[i];
+      const modelName = mCfg.name;
+      const genCfg = { max_output_tokens: maxTokens || 1200 };
+      if (mCfg.thinking) genCfg.thinking_level = mCfg.thinking;
       const body = {
         model: modelName,
         system_instruction: systemInstruction,
         input: prompt,
-        generation_config: { max_output_tokens: maxTokens || 1200 }
+        generation_config: genCfg
       };
       if (previousInteractionId && i === 0) body.previous_interaction_id = previousInteractionId;
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const tId = ctrl ? setTimeout(() => ctrl.abort(), 18000) : null;
       try {
         const r = await fetch(GEMINI_DIRECT_ENDPOINT, {
           method: "POST",
+          signal: ctrl ? ctrl.signal : undefined,
           headers: {
             "Content-Type": "application/json",
             "x-goog-api-key": STATE.coachApiKey,
@@ -3851,6 +3862,7 @@
           },
           body: JSON.stringify(body)
         });
+        if (tId) clearTimeout(tId);
         const data = await r.json();
         if (!r.ok) {
           const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${r.status}`;
@@ -3862,7 +3874,8 @@
         if (!text) { lastErr = "Réponse vide reçue de Gemini."; continue; }
         return { ok: true, text, interaction_id: data.id || null, model: modelName };
       } catch (e) {
-        lastErr = `Erreur réseau Gemini : ${e.message || e}`;
+        if (tId) clearTimeout(tId);
+        lastErr = e && e.name === "AbortError" ? "Délai dépassé (18s), tentative sur modèle de secours..." : `Erreur réseau Gemini : ${e.message || e}`;
       }
     }
     return { ok: false, error: lastErr };
