@@ -701,6 +701,139 @@
     moveGlassLens(mRail, mInd, mBtn, animate);
   }
 
+  function setupLiquidNavScrub(railId, indId, btnSelector) {
+    const rail = document.getElementById(railId);
+    const ind = document.getElementById(indId);
+    if (!rail || !ind || rail.dataset.scrubBound) return;
+    rail.dataset.scrubBound = "1";
+
+    let dragging = false;
+    let moved = false;
+    let pointerId = null;
+    let startX = 0;
+    let lastX = 0;
+    let lastTs = 0;
+    let currentHovered = null;
+
+    function getBtns() {
+      return Array.from(rail.querySelectorAll(btnSelector));
+    }
+
+    function resetBtnScales(btns) {
+      btns.forEach(b => {
+        b.style.transform = "";
+        b.style.color = "";
+      });
+    }
+
+    function findNearestBtn(relX, btns) {
+      let best = btns[0];
+      let bestDist = Infinity;
+      for (const b of btns) {
+        const cx = b.offsetLeft + b.offsetWidth / 2;
+        const d = Math.abs(relX - cx);
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+      return best;
+    }
+
+    rail.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      const btns = getBtns();
+      if (!btns.length) return;
+      dragging = true;
+      moved = false;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      lastX = e.clientX;
+      lastTs = performance.now();
+      currentHovered = null;
+      try { rail.setPointerCapture(pointerId); } catch (err) {}
+    });
+
+    rail.addEventListener("pointermove", (e) => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      const dxTotal = Math.abs(e.clientX - startX);
+      if (!moved && dxTotal < 5) return;
+
+      const btns = getBtns();
+      const rect = rail.getBoundingClientRect();
+      const relX = e.clientX - rect.left + rail.scrollLeft;
+
+      if (!moved) {
+        moved = true;
+        clearTimeout(ind._morphT);
+        ind.classList.remove("is-morphing");
+        ind.classList.add("is-dragging");
+      }
+
+      const now = performance.now();
+      const dt = Math.max(8, now - lastTs);
+      const vx = (e.clientX - lastX) / dt; // px/ms
+      lastX = e.clientX;
+      lastTs = now;
+
+      const nearest = findNearestBtn(relX, btns);
+      currentHovered = nearest;
+      const lensW = nearest.offsetWidth;
+      const minLeft = btns[0].offsetLeft;
+      const maxLeft = btns[btns.length - 1].offsetLeft + btns[btns.length - 1].offsetWidth - lensW;
+
+      let rawLeft = relX - lensW / 2;
+      if (rawLeft < minLeft) rawLeft = minLeft - (minLeft - rawLeft) * 0.22;
+      else if (rawLeft > maxLeft) rawLeft = maxLeft + (rawLeft - maxLeft) * 0.22;
+
+      const stretchX = 1.1 + Math.min(0.18, Math.abs(vx) * 0.12);
+      const squashY = 1.24 - Math.min(0.08, Math.abs(vx) * 0.05);
+
+      ind.style.width = `${lensW}px`;
+      ind.style.transform = `translate3d(${rawLeft.toFixed(1)}px, 0, 0) scaleX(${stretchX.toFixed(3)}) scaleY(${squashY.toFixed(3)})`;
+      ind.dataset.prevLeft = String(rawLeft);
+
+      // Real-time optical loupe magnification on tabs passing under the glass lens
+      const lensCenter = rawLeft + lensW / 2;
+      for (const b of btns) {
+        const bc = b.offsetLeft + b.offsetWidth / 2;
+        const dist = Math.abs(lensCenter - bc);
+        const prox = Math.max(0, 1 - dist / (lensW * 0.95));
+        const sc = 1 + prox * 0.14;
+        b.style.transform = `scale(${sc.toFixed(3)})`;
+        b.style.color = prox > 0.35 ? "#ffffff" : "";
+      }
+    });
+
+    function finishScrub(e) {
+      if (!dragging || (e && e.pointerId !== pointerId)) return;
+      dragging = false;
+      try { rail.releasePointerCapture(pointerId); } catch (err) {}
+      const btns = getBtns();
+      resetBtnScales(btns);
+      ind.classList.remove("is-dragging");
+
+      if (moved && currentHovered) {
+        const targetView = currentHovered.getAttribute("data-view");
+        rail.dataset.suppressClick = "1";
+        setTimeout(() => { delete rail.dataset.suppressClick; }, 60);
+        if (targetView && targetView !== STATE.currentView) {
+          window.switchView(targetView);
+        } else {
+          updateNavIndicator(false);
+        }
+      }
+      moved = false;
+      currentHovered = null;
+    }
+
+    rail.addEventListener("pointerup", finishScrub);
+    rail.addEventListener("pointercancel", finishScrub);
+    rail.addEventListener("click", (e) => {
+      if (rail.dataset.suppressClick) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  }
+
   window.switchView = function (viewId) {
     const valid = ["cockpit", "program", "map", "analytics", "physiology", "workspace", "coach"];
     if (!valid.includes(viewId)) viewId = "cockpit";
@@ -4273,7 +4406,9 @@
     renderHeaderClock();
     renderHeaderWeather();
     renderCockpit();
-    updateNavIndicator(true);
+    updateNavIndicator(false);
+    setupLiquidNavScrub("primary-nav-rail", "primary-nav-indicator", ".nav-btn");
+    setupLiquidNavScrub("mobile-nav-rail", "mobile-nav-indicator", ".mob-tab");
     setupProximityHighlight();
     setTimeout(() => initOrRefreshMiniMap(), 120);
 
