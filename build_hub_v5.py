@@ -124,6 +124,8 @@ def build():
     )
 
     debriefs = coach_ai.load_debriefs_cache()
+    coach_history = coach_ai.load_chat_history()
+    coach_memory = coach_ai.load_memory()
     boot_payload = {
         "generatedAt": now.isoformat(),
         "health": cache.get("health", {}),
@@ -138,6 +140,8 @@ def build():
         "journal": journal,
         "gear": gear,
         "debriefs": debriefs,
+        "coachHistory": coach_history,
+        "coachMemory": coach_memory,
     }
 
     boot_json = json.dumps(boot_payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -469,6 +473,18 @@ def build():
 
           <div class="stack-sm">
             <div class="card-eyebrow" style="display:flex;align-items:center;justify-content:space-between">
+              <span>Mémoire partagée (Coach ↔ Antigravity)</span>
+              <span id="coach-memory-count" class="mono" style="color:var(--ink-3)">0</span>
+            </div>
+            <div style="display:flex;gap:5px">
+              <input type="text" id="coach-memory-input" class="input" style="font-size:0.72rem;padding:6px 8px" placeholder="Ex: Examen EPFL semaine pro..." onkeydown="if(event.key==='Enter')addCoachMemory()">
+              <button type="button" class="btn btn-sm" onclick="addCoachMemory()" title="Ajouter en mémoire">{ICO["plus"]}</button>
+            </div>
+            <div id="coach-memory-list" class="stack-sm"></div>
+          </div>
+
+          <div class="stack-sm">
+            <div class="card-eyebrow" style="display:flex;align-items:center;justify-content:space-between">
               <span>Debriefs automatiques récents</span>
               <span id="coach-debrief-count" class="mono" style="color:var(--ink-3)">0</span>
             </div>
@@ -483,9 +499,14 @@ def build():
               <div class="card-eyebrow">{ICO["sparkles"]} Session de coaching</div>
               <div id="coach-focus-label" class="card-title" style="font-size:0.95rem">Questions générales &amp; séance du jour</div>
             </div>
-            <button type="button" class="btn btn-sm" onclick="resetCoachChat()" title="Nouvelle conversation">
-              {ICO["trash"]}<span>Nouveau</span>
-            </button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm" id="btn-open-antigravity" onclick="openCoachInAntigravity()" title="Exporter l'historique et continuer dans Antigravity">
+                {ICO["arrow"]}<span>Antigravity</span>
+              </button>
+              <button type="button" class="btn btn-sm" onclick="resetCoachChat()" title="Nouvelle conversation">
+                {ICO["trash"]}<span>Nouveau</span>
+              </button>
+            </div>
           </div>
 
           <div id="coach-quick-chips" class="coach-chips-row no-scrollbar"></div>

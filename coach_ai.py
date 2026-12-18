@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-ATHLETIC.OS — Module Coach IA (Gemini 4 Hydrogen via Interactions API)
+ATHLETIC.OS — Module Coach IA (Gemini 4 Hydrogen + fallback 3.5 Flash-Lite via Interactions API)
 - Debrief automatique des nouvelles séances Garmin (stocké dans debriefs_cache.json)
-- Chat interactif avec contexte temps réel (Garmin, Readiness, Plan Cannes L, météo, laps .FIT)
-- Zéro dépendance externe (stdlib urllib.request uniquement)
+- Historique persistant des discussions (coach_history.json) réinjecté automatiquement
+- Mémoire athlète long-terme partagée avec Antigravity (coach_memory.json + athlete_notes.md)
+- Zéro dépendance externe requise (certifi utilisé si dispo pour SSL macOS)
 """
 import json
 import os
+import re
+import ssl
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
@@ -14,10 +17,14 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).parent
 DEBRIEFS_PATH = BASE_DIR / "debriefs_cache.json"
+HISTORY_PATH = BASE_DIR / "coach_history.json"
+MEMORY_PATH = BASE_DIR / "coach_memory.json"
+HANDOFF_PATH = BASE_DIR / "coach_handoff.md"
 ATHLETE_NOTES_PATH = BASE_DIR / "athlete_notes.md"
 ENV_PATH = BASE_DIR / ".env"
 
 GEMINI_MODEL = "gemini-4-hydrogen"
+GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions"
 API_REVISION = "2026-05-20"
 
@@ -30,6 +37,14 @@ Natation : bassin 25 m, toujours analyser les laps .FIT quand disponibles (isole
 Vélo : Specialized Venge (patins carbone), hiver froid à Lausanne -> route sèche uniquement sinon Home-Trainer, piscine ou ski.
 Style de coaching attendu : français, direct, pragmatique, bienveillant, concis, chiffré, zéro emoji.
 """.strip()
+
+
+def _get_ssl_context():
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
 
 
 def get_api_key(override: str | None = None) -> str:
@@ -68,6 +83,15 @@ def load_athlete_profile() -> str:
     return DEFAULT_ATHLETE_PROFILE
 
 
+def _atomic_write_json(path: Path, data) -> None:
+    try:
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception as e:
+        print(f"[Coach AI] Erreur sauvegarde {path.name} : {e}")
+
+
 def load_debriefs_cache() -> dict:
     if DEBRIEFS_PATH.exists():
         try:
@@ -80,12 +104,125 @@ def load_debriefs_cache() -> dict:
 
 
 def save_debriefs_cache(data: dict) -> None:
-    try:
-        tmp = DEBRIEFS_PATH.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, DEBRIEFS_PATH)
-    except Exception as e:
-        print(f"[Coach AI] Erreur sauvegarde debriefs_cache.json : {e}")
+    _atomic_write_json(DEBRIEFS_PATH, data)
+
+
+def load_chat_history() -> list:
+    if HISTORY_PATH.exists():
+        try:
+            data = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return data[-40:]
+        except Exception:
+            pass
+    return []
+
+
+def save_chat_history(messages: list) -> None:
+    _atomic_write_json(HISTORY_PATH, messages[-40:])
+
+
+def append_chat_exchange(user_msg: str, ai_msg: str, model: str = GEMINI_MODEL) -> list:
+    hist = load_chat_history()
+    now_iso = datetime.now().isoformat()
+    hist.append({"role": "user", "text": user_msg, "ts": now_iso})
+    hist.append({"role": "ai", "text": ai_msg, "ts": now_iso, "model": model})
+    hist = hist[-40:]
+    save_chat_history(hist)
+    return hist
+
+
+def clear_chat_history() -> None:
+    save_chat_history([])
+
+
+def load_memory() -> list:
+    if MEMORY_PATH.exists():
+        try:
+            data = json.loads(MEMORY_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return data[-25:]
+        except Exception:
+            pass
+    return []
+
+
+def save_memory(items: list) -> None:
+    _atomic_write_json(MEMORY_PATH, items[-25:])
+
+
+def add_memory_note(note: str, source: str = "coach") -> list:
+    clean = str(note or "").strip()
+    if not clean:
+        return load_memory()
+    items = load_memory()
+    if not any(str(x.get("text", "")).lower() == clean.lower() for x in items):
+        items.append({
+            "date": datetime.now().strftime("%Y-%m-%d"),
+            "text": clean[:240],
+            "source": source,
+        })
+        items = items[-25:]
+        save_memory(items)
+    return items
+
+
+def extract_and_store_memos(text: str) -> tuple[str, list]:
+    """Extrait les balises [MEMO: ...] générées par le Coach et les stocke en mémoire partagée."""
+    added = []
+    def _repl(match):
+        memo = match.group(1).strip()
+        if memo:
+            add_memory_note(memo, source="coach")
+            added.append(memo)
+        return ""
+    cleaned = re.sub(r"\[MEMO:\s*([^\]]+)\]", _repl, text, flags=re.IGNORECASE).strip()
+    return cleaned, added
+
+
+def build_antigravity_handoff() -> dict:
+    """Génère coach_handoff.md et un prompt prêt à continuer dans Antigravity."""
+    hist = load_chat_history()
+    mem = load_memory()
+    debriefs = load_debriefs_cache()
+    recent_debs = sorted(
+        [d for d in debriefs.values() if isinstance(d, dict) and d.get("text")],
+        key=lambda x: str(x.get("date", "")),
+        reverse=True,
+    )[:3]
+
+    lines = [
+        "# Handoff Coach IA ATHLETIC.OS -> Antigravity",
+        f"Généré le {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+        "",
+        "## Mémoire partagée athlète",
+    ]
+    if mem:
+        for m in mem:
+            lines.append(f"- [{m.get('date', '')}] {m.get('text', '')}")
+    else:
+        lines.append("- (Aucune note mémoire enregistrée)")
+
+    lines.append("\n## Derniers debriefs automatiques")
+    for d in recent_debs:
+        lines.append(f"### {d.get('date', '')} — {d.get('name', 'Séance')}")
+        lines.append(d.get("text", ""))
+        lines.append("")
+
+    lines.append("## Historique récent de la discussion Coach IA")
+    for m in hist[-16:]:
+        who = "Virgile" if m.get("role") == "user" else "Coach IA"
+        lines.append(f"**{who}** ({str(m.get('ts', ''))[:16]}): {m.get('text', '')}\n")
+
+    md = "\n".join(lines).strip() + "\n"
+    HANDOFF_PATH.write_text(md, encoding="utf-8")
+
+    prompt = (
+        f"Reprends mon coaching triathlon (skill triathlon-coach) en lisant le handoff "
+        f"de mes derniers échanges Coach IA dans {HANDOFF_PATH} (et coach_memory.json / debriefs_cache.json). "
+        f"Fais-moi un court résumé d'où on en était et attends ma prochaine question."
+    )
+    return {"ok": True, "path": str(HANDOFF_PATH), "prompt": prompt}
 
 
 def _extract_interaction_text(resp: dict) -> str:
@@ -105,7 +242,6 @@ def _extract_interaction_text(resp: dict) -> str:
                 break
         if chunks:
             return "\n".join(chunks).strip()
-        # Fallback: n'importe quel bloc text dans steps
         all_txt = []
         for step in steps:
             for blk in step.get("content", []) or []:
@@ -131,54 +267,66 @@ def call_gemini(
     max_output_tokens: int = 1200,
     timeout: int = 40,
 ) -> dict:
-    """Appelle Gemini Interactions API (v1) via urllib.request."""
+    """Appelle Gemini Interactions API (v1) avec fallback automatique en cas de 503/429."""
     if not api_key:
         return {"ok": False, "error": "Clé API Gemini manquante (GEMINI_API_KEY)."}
 
-    body: dict = {
-        "model": GEMINI_MODEL,
-        "system_instruction": system_instruction,
-        "input": prompt,
-        "generation_config": {
-            "max_output_tokens": max_output_tokens,
-        },
-    }
-    if previous_interaction_id:
-        body["previous_interaction_id"] = previous_interaction_id
+    ssl_ctx = _get_ssl_context()
+    last_err = "Erreur inconnue Gemini"
 
-    req = urllib.request.Request(
-        GEMINI_ENDPOINT,
-        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "x-goog-api-key": api_key,
-            "Api-Revision": API_REVISION,
-        },
-        method="POST",
-    )
+    for idx, model_name in enumerate(GEMINI_MODELS):
+        body: dict = {
+            "model": model_name,
+            "system_instruction": system_instruction,
+            "input": prompt,
+            "generation_config": {
+                "max_output_tokens": max_output_tokens,
+            },
+        }
+        # previous_interaction_id uniquement sur le premier essai (lié au modèle initial)
+        if previous_interaction_id and idx == 0:
+            body["previous_interaction_id"] = previous_interaction_id
 
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw = r.read().decode("utf-8")
-            resp = json.loads(raw)
-            text = _extract_interaction_text(resp)
-            if not text:
-                return {"ok": False, "error": "Réponse vide reçue de Gemini."}
-            return {
-                "ok": True,
-                "text": text,
-                "interaction_id": resp.get("id"),
-                "model": GEMINI_MODEL,
-            }
-    except urllib.error.HTTPError as e:
-        err_body = ""
+        req = urllib.request.Request(
+            GEMINI_ENDPOINT,
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": api_key,
+                "Api-Revision": API_REVISION,
+            },
+            method="POST",
+        )
+
         try:
-            err_body = e.read().decode("utf-8", errors="replace")[:400]
-        except Exception:
-            pass
-        return {"ok": False, "error": f"Erreur API Gemini ({e.code}) : {err_body or e.reason}"}
-    except Exception as e:
-        return {"ok": False, "error": f"Erreur réseau Gemini : {e}"}
+            with urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx) as r:
+                raw = r.read().decode("utf-8")
+                resp = json.loads(raw)
+                text = _extract_interaction_text(resp)
+                if not text:
+                    last_err = "Réponse vide reçue de Gemini."
+                    continue
+                return {
+                    "ok": True,
+                    "text": text,
+                    "interaction_id": resp.get("id"),
+                    "model": model_name,
+                }
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8", errors="replace")[:400]
+            except Exception:
+                pass
+            last_err = f"Erreur API Gemini ({e.code}) : {err_body or e.reason}"
+            if e.code in (429, 500, 502, 503, 504):
+                continue
+            return {"ok": False, "error": last_err}
+        except Exception as e:
+            last_err = f"Erreur réseau Gemini : {e}"
+            continue
+
+    return {"ok": False, "error": last_err}
 
 
 def _format_activity_for_prompt(act: dict, date_str: str) -> str:
@@ -255,6 +403,11 @@ def debrief_activity(
         return {"ok": False, "error": "Clé API Gemini non configurée."}
 
     profile = load_athlete_profile()
+    mem = load_memory()
+    mem_block = ""
+    if mem:
+        mem_block = "\n\nMémoire athlète récente :\n" + "\n".join(f"- [{m.get('date','')}] {m.get('text','')}" for m in mem[-8:])
+
     sys_inst = (
         "Tu es le coach triathlon personnel de Virgile Bausset dans ATHLETIC.OS. "
         "Réponds en français, sans aucun emoji, avec un ton direct, précis, bienveillant et chiffré. "
@@ -262,7 +415,7 @@ def debrief_activity(
         "**Bilan clé** (1 à 2 phrases synthétiques)\n"
         "**Analyse technique & physio** (2 à 4 puces concises avec les chiffres clés, zones FC ou laps piscine)\n"
         "**Suite & récupération** (1 à 2 recommandations concrètes pour les prochaines 24–48h)\n\n"
-        f"Profil athlète :\n{profile}"
+        f"Profil athlète :\n{profile}{mem_block}"
     )
 
     planned_block = ""
@@ -346,28 +499,55 @@ def chat_with_coach(
     context_text: str = "",
     previous_interaction_id: str | None = None,
     api_key: str | None = None,
+    history_override: list | None = None,
 ) -> dict:
-    """Répond à une question libre dans l'onglet Coach IA avec contexte temps réel."""
+    """Répond à une question libre dans l'onglet Coach IA avec mémoire & historique persistants."""
     key = get_api_key(api_key)
     if not key:
         return {"ok": False, "error": "Clé API Gemini manquante. Ajoute GEMINI_API_KEY dans .env ou dans les réglages Coach IA."}
 
     profile = load_athlete_profile()
+    mem = load_memory()
+    mem_block = ""
+    if mem:
+        mem_block = "\n\nMémoire long-terme partagée (Coach IA <-> Antigravity) :\n" + "\n".join(
+            f"- [{m.get('date', '')}] {m.get('text', '')}" for m in mem[-15:]
+        )
+
+    # Réinjecte les derniers échanges persistants si pas d'interaction active
+    hist_block = ""
+    hist_src = history_override if isinstance(history_override, list) else load_chat_history()
+    if not previous_interaction_id and hist_src:
+        recent_h = hist_src[-10:]
+        h_lines = []
+        for m in recent_h:
+            who = "Virgile" if m.get("role") == "user" else "Coach"
+            h_lines.append(f"{who}: {str(m.get('text', ''))[:500]}")
+        hist_block = "\n\nHistorique récent de nos discussions :\n" + "\n".join(h_lines)
+
     now_str = datetime.now().strftime("%A %d/%m/%Y %H:%M")
     sys_inst = (
         "Tu es le coach triathlon personnel intégré à ATHLETIC.OS pour Virgile Bausset. "
         "Réponds en français, sans aucun emoji, de façon directe, pragmatique, précise et bienveillante. "
         "Utilise des listes courtes et des chiffres concrets issus de ses données Garmin/plan quand c'est pertinent. "
-        "Si Virgile demande un ajustement de séance ou un debrief, base-toi sur son état physiologique réel (Readiness, VFC, sommeil, récup, météo) et son objectif Cannes L (25 avril 2027).\n\n"
+        "Si Virgile mentionne un fait durable important (douleur/blessure, contrainte d'examens, changement d'emploi du temps, objectif, sensation récurrente, matériel), "
+        "ajoute tout à la fin de ta réponse une seule ligne discrète au format exact : [MEMO: résumé factuel en 1 phrase courte]. Sinon n'ajoute pas de balise MEMO.\n\n"
         f"Date et heure actuelles : {now_str}\n\n"
-        f"Profil athlète :\n{profile}\n\n"
-        f"Télémétrie & contexte temps réel ATHLETIC.OS :\n{context_text}"
+        f"Profil athlète :\n{profile}{mem_block}\n\n"
+        f"Télémétrie & contexte temps réel ATHLETIC.OS :\n{context_text}{hist_block}"
     )
 
-    return call_gemini(
+    res = call_gemini(
         prompt=message,
         system_instruction=sys_inst,
         api_key=key,
         previous_interaction_id=previous_interaction_id,
         max_output_tokens=1400,
     )
+    if res.get("ok"):
+        cleaned, added_memos = extract_and_store_memos(res["text"])
+        res["text"] = cleaned
+        res["added_memos"] = added_memos
+        res["memory"] = load_memory()
+        append_chat_exchange(message, cleaned, res.get("model", GEMINI_MODEL))
+    return res

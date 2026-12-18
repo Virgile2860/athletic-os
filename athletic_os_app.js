@@ -151,7 +151,8 @@
     debriefs: loadDebriefs(BOOT.debriefs || {}),
 
     // Coach IA State
-    coachChat: loadCoachChat(),
+    coachChat: loadCoachChat(BOOT.coachHistory || []),
+    coachMemory: loadCoachMemory(BOOT.coachMemory || []),
     coachInteractionId: null,
     coachApiKey: loadCoachApiKey(),
     coachServerKey: false,
@@ -219,20 +220,45 @@
     }
   }
 
-  function loadCoachChat() {
+  function loadCoachChat(defaults) {
+    let base = Array.isArray(defaults) ? defaults.slice(-40) : [];
     try {
       const s = localStorage.getItem("ATHLETIC_OS_COACH_CHAT_v1");
       if (s) {
         const arr = JSON.parse(s);
-        if (Array.isArray(arr)) return arr.slice(-30);
+        if (Array.isArray(arr) && arr.length > base.length) return arr.slice(-40);
       }
     } catch (e) {}
-    return [];
+    return base;
   }
 
   function saveCoachChat() {
     try {
-      localStorage.setItem("ATHLETIC_OS_COACH_CHAT_v1", JSON.stringify(STATE.coachChat.slice(-30)));
+      localStorage.setItem("ATHLETIC_OS_COACH_CHAT_v1", JSON.stringify(STATE.coachChat.slice(-40)));
+    } catch (e) {}
+  }
+
+  function loadCoachMemory(defaults) {
+    let base = Array.isArray(defaults) ? defaults.slice(-25) : [];
+    try {
+      const s = localStorage.getItem("ATHLETIC_OS_COACH_MEMORY_v1");
+      if (s) {
+        const arr = JSON.parse(s);
+        if (Array.isArray(arr) && arr.length > 0) {
+          const seen = new Set(base.map(x => String(x.text || "").toLowerCase()));
+          arr.forEach(x => {
+            const k = String(x.text || "").toLowerCase();
+            if (k && !seen.has(k)) { seen.add(k); base.push(x); }
+          });
+        }
+      }
+    } catch (e) {}
+    return base.slice(-25);
+  }
+
+  function saveCoachMemory() {
+    try {
+      localStorage.setItem("ATHLETIC_OS_COACH_MEMORY_v1", JSON.stringify(STATE.coachMemory.slice(-25)));
     } catch (e) {}
   }
 
@@ -3470,6 +3496,7 @@
   // ==========================================================================
   const GEMINI_DIRECT_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions";
   const GEMINI_DIRECT_MODEL = "gemini-4-hydrogen";
+  const GEMINI_DIRECT_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
   const GEMINI_API_REVISION = "2026-05-20";
 
   const ATHLETE_PROFILE_PROMPT = [
@@ -3619,8 +3646,20 @@
       if (r.ok) {
         const d = await r.json();
         STATE.coachServerKey = Boolean(d.hasServerKey);
-        if (STATE.currentView === "coach") renderCoachStatus();
       }
+      const hr = await fetch(`${SERVER_URL}/api/coach/history`, { cache: "no-store" });
+      if (hr.ok) {
+        const hd = await hr.json();
+        if (Array.isArray(hd.history) && hd.history.length > 0) {
+          STATE.coachChat = hd.history.slice(-40);
+          saveCoachChat();
+        }
+        if (Array.isArray(hd.memory)) {
+          STATE.coachMemory = hd.memory.slice(-25);
+          saveCoachMemory();
+        }
+      }
+      if (STATE.currentView === "coach") renderCoachView();
     } catch (e) {}
   }
 
@@ -3676,7 +3715,89 @@
     STATE.coachInteractionId = null;
     STATE.coachFocus = null;
     saveCoachChat();
+    if (SERVER_URL) {
+      fetch(`${SERVER_URL}/api/coach/history/clear`, { method: "POST" }).catch(() => {});
+    }
     renderCoachView();
+  };
+
+  window.addCoachMemory = async function () {
+    const inp = document.getElementById("coach-memory-input");
+    const txt = inp ? inp.value.trim() : "";
+    if (!txt) return;
+    inp.value = "";
+    const item = { date: getTodayStr(), text: txt.slice(0, 240), source: "user" };
+    STATE.coachMemory.push(item);
+    STATE.coachMemory = STATE.coachMemory.slice(-25);
+    saveCoachMemory();
+    renderCoachView();
+    if (SERVER_URL) {
+      try {
+        const r = await fetch(`${SERVER_URL}/api/coach/memory`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "add", text: txt })
+        });
+        if (r.ok) {
+          const d = await r.json();
+          if (Array.isArray(d.memory)) { STATE.coachMemory = d.memory; saveCoachMemory(); renderCoachView(); }
+        }
+      } catch (e) {}
+    }
+  };
+
+  window.deleteCoachMemory = async function (idx) {
+    if (idx < 0 || idx >= STATE.coachMemory.length) return;
+    STATE.coachMemory.splice(idx, 1);
+    saveCoachMemory();
+    renderCoachView();
+    if (SERVER_URL) {
+      try {
+        const r = await fetch(`${SERVER_URL}/api/coach/memory`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete", index: idx })
+        });
+        if (r.ok) {
+          const d = await r.json();
+          if (Array.isArray(d.memory)) { STATE.coachMemory = d.memory; saveCoachMemory(); renderCoachView(); }
+        }
+      } catch (e) {}
+    }
+  };
+
+  window.openCoachInAntigravity = async function () {
+    const btn = document.getElementById("btn-open-antigravity");
+    const fallbackPrompt = [
+      "Reprends mon coaching triathlon (skill triathlon-coach) à partir de nos derniers échanges ATHLETIC.OS :",
+      ...(STATE.coachMemory.slice(-8).map(m => `- Mémoire [${m.date || ""}]: ${m.text}`)),
+      ...(STATE.coachChat.slice(-6).map(m => `${m.role === "user" ? "Virgile" : "Coach"}: ${String(m.text || "").slice(0, 350)}`))
+    ].join("\n");
+
+    if (SERVER_URL) {
+      try {
+        const r = await fetch(`${SERVER_URL}/api/coach/open-antigravity`, { method: "POST" });
+        if (r.ok) {
+          if (btn) {
+            const prev = btn.innerHTML;
+            btn.innerHTML = `${icon("check", "ico-sm")}<span>Copié • Cmd+V</span>`;
+            setTimeout(() => { btn.innerHTML = prev; }, 2600);
+          }
+          return;
+        }
+      } catch (e) {}
+    }
+
+    try {
+      await navigator.clipboard.writeText(fallbackPrompt);
+      if (btn) {
+        const prev = btn.innerHTML;
+        btn.innerHTML = `${icon("check", "ico-sm")}<span>Prompt copié</span>`;
+        setTimeout(() => { btn.innerHTML = prev; }, 2600);
+      }
+    } catch (e) {
+      alert("Dans Antigravity, dis simplement : « Reprends ma discussion Coach IA dans coach_history.json ».");
+    }
   };
 
   window.handleCoachKeydown = function (e) {
@@ -3710,34 +3831,41 @@
     if (!STATE.coachApiKey) {
       return { ok: false, error: "Aucune clé API Gemini configurée. Clique sur l'icône clé en haut à gauche du Coach IA pour coller ta clé Google AI Studio." };
     }
-    const body = {
-      model: GEMINI_DIRECT_MODEL,
-      system_instruction: systemInstruction,
-      input: prompt,
-      generation_config: { max_output_tokens: maxTokens || 1200 }
-    };
-    if (previousInteractionId) body.previous_interaction_id = previousInteractionId;
-    try {
-      const r = await fetch(GEMINI_DIRECT_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": STATE.coachApiKey,
-          "Api-Revision": GEMINI_API_REVISION
-        },
-        body: JSON.stringify(body)
-      });
-      const data = await r.json();
-      if (!r.ok) {
-        const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${r.status}`;
-        return { ok: false, error: `Erreur API Gemini : ${msg}` };
+    let lastErr = "Impossible de joindre Gemini.";
+    for (let i = 0; i < GEMINI_DIRECT_MODELS.length; i++) {
+      const modelName = GEMINI_DIRECT_MODELS[i];
+      const body = {
+        model: modelName,
+        system_instruction: systemInstruction,
+        input: prompt,
+        generation_config: { max_output_tokens: maxTokens || 1200 }
+      };
+      if (previousInteractionId && i === 0) body.previous_interaction_id = previousInteractionId;
+      try {
+        const r = await fetch(GEMINI_DIRECT_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": STATE.coachApiKey,
+            "Api-Revision": GEMINI_API_REVISION
+          },
+          body: JSON.stringify(body)
+        });
+        const data = await r.json();
+        if (!r.ok) {
+          const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${r.status}`;
+          lastErr = `Erreur API Gemini : ${msg}`;
+          if ([429, 500, 502, 503, 504].includes(r.status)) continue;
+          return { ok: false, error: lastErr };
+        }
+        const text = extractGeminiText(data);
+        if (!text) { lastErr = "Réponse vide reçue de Gemini."; continue; }
+        return { ok: true, text, interaction_id: data.id || null, model: modelName };
+      } catch (e) {
+        lastErr = `Erreur réseau Gemini : ${e.message || e}`;
       }
-      const text = extractGeminiText(data);
-      if (!text) return { ok: false, error: "Réponse vide reçue de Gemini." };
-      return { ok: true, text, interaction_id: data.id || null, model: GEMINI_DIRECT_MODEL };
-    } catch (e) {
-      return { ok: false, error: `Erreur réseau Gemini : ${e.message || e}` };
     }
+    return { ok: false, error: lastErr };
   }
 
   async function callCoachBackendOrDirect(message) {
@@ -3762,17 +3890,35 @@
         }
       }
     }
+    const memLines = STATE.coachMemory.slice(-15).map(m => `- [${m.date || ""}] ${m.text}`);
+    const histLines = !STATE.coachInteractionId
+      ? STATE.coachChat.slice(-11, -1).map(m => `${m.role === "user" ? "Virgile" : "Coach"}: ${String(m.text || "").slice(0, 450)}`)
+      : [];
     const sysInst = [
       "Tu es le coach triathlon personnel intégré à ATHLETIC.OS pour Virgile Bausset.",
       "Réponds en français, sans aucun emoji, de façon directe, pragmatique, précise et bienveillante.",
-      "Appuie-toi sur ses données Garmin/plan réelles ci-dessous.",
+      "Si Virgile partage un fait durable important (douleur, examens, planning, objectif, sensation récurrente), ajoute à la toute fin une seule ligne : [MEMO: résumé factuel court].",
       "",
       ATHLETE_PROFILE_PROMPT,
+      memLines.length ? "\nMémoire partagée :\n" + memLines.join("\n") : "",
       "",
       "Télémétrie & contexte temps réel :",
-      ctx
-    ].join("\n");
-    return callDirectGemini(message, sysInst, STATE.coachInteractionId, 1400);
+      ctx,
+      histLines.length ? "\nHistorique récent de nos discussions :\n" + histLines.join("\n") : ""
+    ].filter(Boolean).join("\n");
+    const res = await callDirectGemini(message, sysInst, STATE.coachInteractionId, 1400);
+    if (res && res.ok && res.text) {
+      res.text = res.text.replace(/\[MEMO:\s*([^\]]+)\]/gi, (_, memo) => {
+        const cleanMemo = String(memo || "").trim();
+        if (cleanMemo && !STATE.coachMemory.some(x => String(x.text || "").toLowerCase() === cleanMemo.toLowerCase())) {
+          STATE.coachMemory.push({ date: getTodayStr(), text: cleanMemo.slice(0, 240), source: "coach" });
+          STATE.coachMemory = STATE.coachMemory.slice(-25);
+          saveCoachMemory();
+        }
+        return "";
+      }).trim();
+    }
+    return res;
   }
 
   window.sendCoachMessage = async function () {
@@ -3795,12 +3941,13 @@
     STATE.coachLoading = false;
     if (res && res.ok) {
       if (res.interaction_id) STATE.coachInteractionId = res.interaction_id;
+      if (Array.isArray(res.memory)) { STATE.coachMemory = res.memory.slice(-25); saveCoachMemory(); }
       STATE.coachChat.push({ role: "ai", text: res.text, ts: new Date().toISOString(), model: res.model || GEMINI_DIRECT_MODEL });
     } else {
       STATE.coachChat.push({ role: "ai", text: `**Erreur** : ${(res && res.error) || "Impossible de joindre Gemini."}`, ts: new Date().toISOString(), isError: true });
     }
     saveCoachChat();
-    renderCoachMessages();
+    renderCoachView();
   };
 
   window.requestActivityDebrief = async function (dateStr, actId, force) {
@@ -3969,6 +4116,28 @@
             `Fais le bilan de ma semaine ${wkCode}`
           ];
       chips.innerHTML = prompts.map(p => `<button type="button" class="coach-chip" onclick="askCoachPrompt('${escHtml(p).replace(/'/g, "\\'")}')">${escHtml(p)}</button>`).join("");
+    }
+
+    const memList = document.getElementById("coach-memory-list");
+    const memCount = document.getElementById("coach-memory-count");
+    if (memCount) memCount.textContent = String(STATE.coachMemory.length);
+    if (memList) {
+      if (STATE.coachMemory.length === 0) {
+        memList.innerHTML = `<div style="font-size:0.7rem;color:var(--ink-3)">Le Coach mémorise ici les infos clés (sensations, examens, contraintes) partagées avec Antigravity.</div>`;
+      } else {
+        memList.innerHTML = STATE.coachMemory.slice(-6).reverse().map((m, revIdx) => {
+          const realIdx = STATE.coachMemory.length - 1 - revIdx;
+          return `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;background:var(--bg-elev-1);border:1px solid var(--border-subtle);font-size:0.7rem">
+              <div style="min-width:0;color:var(--ink-2)">
+                <span class="mono" style="font-size:0.62rem;color:var(--ink-3)">${escHtml(m.date || "")}</span>
+                <div>${escHtml(stripEmojis(m.text || ""))}</div>
+              </div>
+              <button type="button" class="btn btn-icon btn-sm" style="width:20px;height:20px;flex-shrink:0" onclick="deleteCoachMemory(${realIdx})" title="Supprimer">${icon("close", "ico-sm")}</button>
+            </div>
+          `;
+        }).join("");
+      }
     }
 
     const debList = document.getElementById("coach-debriefs-list");
