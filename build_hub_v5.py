@@ -73,6 +73,7 @@ ICO = {
     "key": svg_ico('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M19 4l2 2"/>', "ico-sm"),
     "send": svg_ico('<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>', "ico-sm"),
     "trash": svg_ico('<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>', "ico-sm"),
+    "sidebar": svg_ico('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>', "ico-sm"),
 }
 
 
@@ -177,44 +178,23 @@ def build():
   <!-- TOP CARBON MONOCOQUE HEADER -->
   <header class="app-header">
     <div class="header-inner">
-      <div class="brand-cluster" onclick="switchView('cockpit')" style="cursor:pointer">
-        <div class="brand-logo">
-          <img src="{logo_uri}" alt="Athletic.os">
-        </div>
-        <div class="brand-titles">
-          <div class="brand-name">
-            <span>ATHLETIC.OS</span>
-            <span class="brand-dot" title="Garmin Connect Live"></span>
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button type="button" id="btn-toggle-sidebar" class="btn btn-icon desktop-sidebar-toggle" onclick="toggleSidebar()" title="Masquer / afficher le menu latéral">
+          {ICO["sidebar"]}
+        </button>
+        <div class="brand-cluster" onclick="switchView('cockpit')" style="cursor:pointer">
+          <div class="brand-logo">
+            <img src="{logo_uri}" alt="Athletic.os">
           </div>
-          <div id="header-live-meta" class="brand-meta mono">{cur_code} • J-{days_to_cannes} Cannes</div>
+          <div class="brand-titles">
+            <div class="brand-name">
+              <span>ATHLETIC.OS</span>
+              <span class="brand-dot" title="Garmin Connect Live"></span>
+            </div>
+            <div id="header-live-meta" class="brand-meta mono">{cur_code} • J-{days_to_cannes} Cannes</div>
+          </div>
         </div>
       </div>
-
-      <!-- SLIDING MAGNETIC NAVIGATION RAIL (DESKTOP) -->
-      <nav id="primary-nav-rail" class="nav-rail-wrap desktop-nav no-scrollbar" aria-label="Navigation principale">
-        <div id="primary-nav-indicator" class="nav-indicator"></div>
-        <button type="button" class="nav-btn active" data-view="cockpit" onclick="switchView('cockpit')">
-          {ICO["cockpit"]}<span>Cockpit</span>
-        </button>
-        <button type="button" class="nav-btn" data-view="program" onclick="switchView('program')">
-          {ICO["calendar"]}<span>Programme</span><span id="nav-badge-week" class="nav-badge mono">{cur_code}</span>
-        </button>
-        <button type="button" class="nav-btn" data-view="map" onclick="switchView('map')">
-          {ICO["map"]}<span>Carte GPS</span><span id="nav-badge-tracks" class="nav-badge mono">{tracks_count}</span>
-        </button>
-        <button type="button" class="nav-btn" data-view="analytics" onclick="switchView('analytics')">
-          {ICO["chart"]}<span>Analytique</span>
-        </button>
-        <button type="button" class="nav-btn" data-view="physiology" onclick="switchView('physiology')">
-          {ICO["heart"]}<span>Physiologie</span>
-        </button>
-        <button type="button" class="nav-btn" data-view="workspace" onclick="switchView('workspace')">
-          {ICO["book"]}<span>Carnet</span>
-        </button>
-        <button type="button" class="nav-btn" data-view="coach" onclick="switchView('coach')">
-          {ICO["coach"]}<span>Coach IA</span>
-        </button>
-      </nav>
 
       <!-- RIGHT TELEMETRY & ACTIONS -->
       <div class="header-actions">
@@ -238,6 +218,34 @@ def build():
       </div>
     </div>
   </header>
+
+  <!-- FLOATING LIQUID GLASS VERTICAL SIDEBAR (LANDSCAPE / DESKTOP) -->
+  <aside id="app-sidebar" class="app-sidebar" aria-label="Menu latéral">
+    <nav id="primary-nav-rail" class="nav-rail-wrap desktop-nav vertical-nav no-scrollbar" aria-label="Navigation principale">
+      <div id="primary-nav-indicator" class="nav-indicator"></div>
+      <button type="button" class="nav-btn active" data-view="cockpit" onclick="switchView('cockpit')">
+        {ICO["cockpit"]}<span>Cockpit</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="program" onclick="switchView('program')">
+        {ICO["calendar"]}<span>Programme</span><span id="nav-badge-week" class="nav-badge mono">{cur_code}</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="map" onclick="switchView('map')">
+        {ICO["map"]}<span>Carte GPS</span><span id="nav-badge-tracks" class="nav-badge mono">{tracks_count}</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="analytics" onclick="switchView('analytics')">
+        {ICO["chart"]}<span>Analytique</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="physiology" onclick="switchView('physiology')">
+        {ICO["heart"]}<span>Physiologie</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="workspace" onclick="switchView('workspace')">
+        {ICO["book"]}<span>Carnet</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="coach" onclick="switchView('coach')">
+        {ICO["coach"]}<span>Coach IA</span>
+      </button>
+    </nav>
+  </aside>
 
   <!-- MAIN WORKSPACE -->
   <main class="app-main">

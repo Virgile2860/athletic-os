@@ -137,6 +137,7 @@
   const STATE = {
     currentView: "cockpit",
     theme: localStorage.getItem("athletic_os_theme") || "dark",
+    sidebarCollapsed: localStorage.getItem("athletic_os_sidebar_collapsed") === "1",
     health: Object.assign({}, BOOT.health || {}),
     readiness: Object.assign({}, BOOT.readiness || {}),
     zones: Object.assign({}, BOOT.zones || {}),
@@ -666,58 +667,84 @@
     applyTheme(STATE.theme === "dark" ? "light" : "dark");
   };
 
-  let _navMorphTimer = null;
-  function moveGlassLens(rail, ind, activeBtn, animate) {
+  function applySidebarState() {
+    document.body.classList.toggle("sidebar-collapsed", Boolean(STATE.sidebarCollapsed));
+    const btn = document.getElementById("btn-toggle-sidebar");
+    if (btn) {
+      btn.title = STATE.sidebarCollapsed ? "Afficher le menu latéral" : "Masquer le menu latéral";
+      btn.setAttribute("aria-expanded", String(!STATE.sidebarCollapsed));
+    }
+  }
+
+  window.toggleSidebar = function () {
+    STATE.sidebarCollapsed = !STATE.sidebarCollapsed;
+    try { localStorage.setItem("athletic_os_sidebar_collapsed", STATE.sidebarCollapsed ? "1" : "0"); } catch (e) {}
+    applySidebarState();
+    setTimeout(() => {
+      updateNavIndicator(false);
+      if (mainMap && STATE.currentView === "map") mainMap.invalidateSize();
+      if (miniMap && STATE.currentView === "cockpit") miniMap.invalidateSize();
+    }, 330);
+  };
+
+  function moveGlassLens(rail, ind, activeBtn, animate, axis) {
     if (!rail || !ind || !activeBtn) return;
-    const targetLeft = activeBtn.offsetLeft;
-    const targetWidth = activeBtn.offsetWidth;
-    if (!targetWidth) return;
+    const isY = axis === "y";
+    const targetPos = isY ? activeBtn.offsetTop : activeBtn.offsetLeft;
+    const targetSize = isY ? activeBtn.offsetHeight : activeBtn.offsetWidth;
+    if (!targetSize) return;
 
-    const prevLeft = Number(ind.dataset.prevLeft);
-    const hasMoved = animate && Number.isFinite(prevLeft) && Math.abs(targetLeft - prevLeft) > 4;
+    const prevPos = Number(ind.dataset.prevPos);
+    const hasMoved = animate && Number.isFinite(prevPos) && Math.abs(targetPos - prevPos) > 4;
 
-    ind.style.width = `${targetWidth}px`;
+    if (isY) ind.style.height = `${targetSize}px`;
+    else ind.style.width = `${targetSize}px`;
+
+    const trAt = (pos, sx, sy) => isY
+      ? `translate3d(0, ${pos}px, 0) scaleX(${sx}) scaleY(${sy})`
+      : `translate3d(${pos}px, 0, 0) scaleX(${sx}) scaleY(${sy})`;
+
     if (hasMoved) {
       ind.classList.add("is-morphing");
-      // Optical Liquid Glass loupe stretch + lift during glide, then spring settle
-      ind.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1.14) scaleY(1.18)`;
+      ind.style.transform = isY ? trAt(targetPos, 1.07, 1.16) : trAt(targetPos, 1.14, 1.18);
       clearTimeout(ind._morphT);
       ind._morphT = setTimeout(() => {
-        ind.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1) scaleY(1)`;
+        ind.style.transform = trAt(targetPos, 1, 1);
         setTimeout(() => ind.classList.remove("is-morphing"), 220);
       }, 135);
     } else {
-      ind.style.transform = `translate3d(${targetLeft}px, 0, 0) scaleX(1) scaleY(1)`;
+      ind.style.transform = trAt(targetPos, 1, 1);
     }
-    ind.dataset.prevLeft = String(targetLeft);
+    ind.dataset.prevPos = String(targetPos);
   }
 
   function updateNavIndicator(animate) {
     const dRail = document.getElementById("primary-nav-rail");
     const dInd = document.getElementById("primary-nav-indicator");
     const dBtn = dRail ? dRail.querySelector(`.nav-btn[data-view="${STATE.currentView}"]`) : null;
-    moveGlassLens(dRail, dInd, dBtn, animate);
+    moveGlassLens(dRail, dInd, dBtn, animate, "y");
 
     const mRail = document.getElementById("mobile-nav-rail");
     const mInd = document.getElementById("mobile-nav-indicator");
     const mBtn = mRail ? mRail.querySelector(`.mob-tab[data-view="${STATE.currentView}"]`) : null;
-    moveGlassLens(mRail, mInd, mBtn, animate);
+    moveGlassLens(mRail, mInd, mBtn, animate, "x");
   }
 
-  function setupLiquidNavScrub(railId, indId, btnSelector) {
+  function setupLiquidNavScrub(railId, indId, btnSelector, axis) {
     const rail = document.getElementById(railId);
     const ind = document.getElementById(indId);
     if (!rail || !ind || rail.dataset.scrubBound) return;
     rail.dataset.scrubBound = "1";
+    const isY = axis === "y";
 
     let dragging = false;
     let moved = false;
     let pointerId = null;
-    let startX = 0;
-    let targetLeft = 0;
-    let curLeft = 0;
-    let targetW = 0;
-    let curW = 0;
+    let startCoord = 0;
+    let targetPos = 0;
+    let curPos = 0;
+    let targetSize = 0;
+    let curSize = 0;
     let vel = 0;
     let rafId = null;
     let currentHovered = null;
@@ -733,12 +760,15 @@
       });
     }
 
-    function findNearestBtn(relX, btns) {
+    function btnStart(b) { return isY ? b.offsetTop : b.offsetLeft; }
+    function btnSize(b) { return isY ? b.offsetHeight : b.offsetWidth; }
+
+    function findNearestBtn(rel, btns) {
       let best = btns[0];
       let bestDist = Infinity;
       for (const b of btns) {
-        const cx = b.offsetLeft + b.offsetWidth / 2;
-        const d = Math.abs(relX - cx);
+        const c = btnStart(b) + btnSize(b) / 2;
+        const d = Math.abs(rel - c);
         if (d < bestDist) { bestDist = d; best = b; }
       }
       return best;
@@ -748,30 +778,36 @@
       rafId = null;
       if (!dragging || !moved) return;
 
-      const prev = curLeft;
-      curLeft += (targetLeft - curLeft) * 0.34;
-      curW += (targetW - curW) * 0.28;
-      vel = curLeft - prev;
+      const prev = curPos;
+      curPos += (targetPos - curPos) * 0.34;
+      curSize += (targetSize - curSize) * 0.28;
+      vel = curPos - prev;
 
-      const stretchX = 1.11 + Math.min(0.22, Math.abs(vel) * 0.012);
-      const squashY = 1.24 - Math.min(0.09, Math.abs(vel) * 0.005);
-
-      ind.style.width = `${curW.toFixed(1)}px`;
-      ind.style.transform = `translate3d(${curLeft.toFixed(1)}px, 0, 0) scaleX(${stretchX.toFixed(3)}) scaleY(${squashY.toFixed(3)})`;
-      ind.dataset.prevLeft = String(curLeft);
+      if (isY) {
+        const stretchY = 1.1 + Math.min(0.2, Math.abs(vel) * 0.012);
+        const squashX = 1.07 - Math.min(0.05, Math.abs(vel) * 0.004);
+        ind.style.height = `${curSize.toFixed(1)}px`;
+        ind.style.transform = `translate3d(0, ${curPos.toFixed(1)}px, 0) scaleX(${squashX.toFixed(3)}) scaleY(${stretchY.toFixed(3)})`;
+      } else {
+        const stretchX = 1.11 + Math.min(0.22, Math.abs(vel) * 0.012);
+        const squashY = 1.24 - Math.min(0.09, Math.abs(vel) * 0.005);
+        ind.style.width = `${curSize.toFixed(1)}px`;
+        ind.style.transform = `translate3d(${curPos.toFixed(1)}px, 0, 0) scaleX(${stretchX.toFixed(3)}) scaleY(${squashY.toFixed(3)})`;
+      }
+      ind.dataset.prevPos = String(curPos);
 
       const btns = getBtns();
-      const lensCenter = curLeft + curW / 2;
+      const lensCenter = curPos + curSize / 2;
       for (const b of btns) {
-        const bc = b.offsetLeft + b.offsetWidth / 2;
+        const bc = btnStart(b) + btnSize(b) / 2;
         const dist = Math.abs(lensCenter - bc);
-        const prox = Math.max(0, 1 - dist / (curW * 0.95));
-        const sc = 1 + prox * 0.14;
+        const prox = Math.max(0, 1 - dist / (curSize * 1.05));
+        const sc = 1 + prox * (isY ? 0.08 : 0.14);
         b.style.transform = `scale(${sc.toFixed(3)})`;
         b.style.color = prox > 0.35 ? "#ffffff" : "";
       }
 
-      if (Math.abs(targetLeft - curLeft) > 0.25 || Math.abs(targetW - curW) > 0.25 || Math.abs(vel) > 0.2) {
+      if (Math.abs(targetPos - curPos) > 0.25 || Math.abs(targetSize - curSize) > 0.25 || Math.abs(vel) > 0.2) {
         rafId = requestAnimationFrame(dragTick);
       }
     }
@@ -785,25 +821,25 @@
       dragging = true;
       moved = false;
       pointerId = e.pointerId;
-      startX = e.clientX;
+      startCoord = isY ? e.clientY : e.clientX;
       currentHovered = null;
       const activeBtn = rail.querySelector(`${btnSelector}.active`) || btns[0];
-      curLeft = Number(ind.dataset.prevLeft);
-      if (!Number.isFinite(curLeft)) curLeft = activeBtn.offsetLeft;
-      curW = parseFloat(ind.style.width) || activeBtn.offsetWidth;
-      targetLeft = curLeft;
-      targetW = curW;
+      curPos = Number(ind.dataset.prevPos);
+      if (!Number.isFinite(curPos)) curPos = btnStart(activeBtn);
+      curSize = parseFloat(isY ? ind.style.height : ind.style.width) || btnSize(activeBtn);
+      targetPos = curPos;
+      targetSize = curSize;
     });
 
     window.addEventListener("pointermove", (e) => {
       if (!dragging || e.pointerId !== pointerId) return;
-      const dxTotal = Math.abs(e.clientX - startX);
-      if (!moved && dxTotal < 5) return;
+      const coord = isY ? e.clientY : e.clientX;
+      if (!moved && Math.abs(coord - startCoord) < 5) return;
 
       const btns = getBtns();
       if (!btns.length) return;
       const rect = rail.getBoundingClientRect();
-      const relX = e.clientX - rect.left + rail.scrollLeft;
+      const rel = isY ? (e.clientY - rect.top + rail.scrollTop) : (e.clientX - rect.left + rail.scrollLeft);
 
       if (!moved) {
         moved = true;
@@ -812,18 +848,18 @@
         ind.classList.add("is-dragging");
       }
 
-      const nearest = findNearestBtn(relX, btns);
+      const nearest = findNearestBtn(rel, btns);
       currentHovered = nearest;
-      const lensW = nearest.offsetWidth;
-      const minLeft = btns[0].offsetLeft;
-      const maxLeft = btns[btns.length - 1].offsetLeft + btns[btns.length - 1].offsetWidth - lensW;
+      const lensSz = btnSize(nearest);
+      const minPos = btnStart(btns[0]);
+      const maxPos = btnStart(btns[btns.length - 1]) + btnSize(btns[btns.length - 1]) - lensSz;
 
-      let rawLeft = relX - lensW / 2;
-      if (rawLeft < minLeft) rawLeft = minLeft - (minLeft - rawLeft) * 0.24;
-      else if (rawLeft > maxLeft) rawLeft = maxLeft + (rawLeft - maxLeft) * 0.24;
+      let rawPos = rel - lensSz / 2;
+      if (rawPos < minPos) rawPos = minPos - (minPos - rawPos) * 0.24;
+      else if (rawPos > maxPos) rawPos = maxPos + (rawPos - maxPos) * 0.24;
 
-      targetLeft = rawLeft;
-      targetW = lensW;
+      targetPos = rawPos;
+      targetSize = lensSz;
       if (!rafId) rafId = requestAnimationFrame(dragTick);
     });
 
@@ -4662,6 +4698,7 @@
     STATE.lastDateStr = getTodayStr();
     applyScheduledWorkouts(STATE.scheduledWorkouts);
     applyTheme(STATE.theme);
+    applySidebarState();
 
     const jDate = document.getElementById("j-input-date");
     if (jDate) jDate.value = STATE.lastDateStr;
@@ -4670,8 +4707,8 @@
     renderHeaderWeather();
     renderCockpit();
     updateNavIndicator(false);
-    setupLiquidNavScrub("primary-nav-rail", "primary-nav-indicator", ".nav-btn");
-    setupLiquidNavScrub("mobile-nav-rail", "mobile-nav-indicator", ".mob-tab");
+    setupLiquidNavScrub("primary-nav-rail", "primary-nav-indicator", ".nav-btn", "y");
+    setupLiquidNavScrub("mobile-nav-rail", "mobile-nav-indicator", ".mob-tab", "x");
     setupProximityHighlight();
     setTimeout(() => initOrRefreshMiniMap(), 120);
 
