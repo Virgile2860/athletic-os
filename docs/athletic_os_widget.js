@@ -236,7 +236,8 @@ async function createWidget() {
   const family = config.widgetFamily || "medium";
   const d = await fetchData();
   const w = new ListWidget();
-  w.url = APP_URL;
+  const runUrl = URLScheme.forRunningScript();
+  w.url = `${runUrl}${runUrl.includes("?") ? "&" : "?"}open=app`;
   w.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000);
 
   const bgDims = family === "small" ? [340, 340] : (family === "large" ? [680, 720] : [680, 340]);
@@ -404,10 +405,18 @@ async function createWidget() {
   return w;
 }
 
-const widget = await createWidget();
-if (config.runsInWidget) {
-  Script.setWidget(widget);
+if (!config.runsInWidget && args.queryParameters && args.queryParameters.open === "app") {
+  if (typeof Safari !== "undefined" && typeof Safari.openInApp === "function") {
+    await Safari.openInApp(APP_URL, true);
+  } else {
+    Safari.open(APP_URL);
+  }
 } else {
-  await widget.presentMedium();
+  const widget = await createWidget();
+  if (config.runsInWidget) {
+    Script.setWidget(widget);
+  } else {
+    await widget.presentMedium();
+  }
 }
 Script.complete();
