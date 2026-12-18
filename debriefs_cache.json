@@ -8,5 +8,35 @@
     "model": "gemini-3.5-flash-lite",
     "summary": "Excellente exécution de la séance de seuil avec un respect rigoureux de la structure cible, confirmée par ton excellente aptitude à l'entraînement à 75/100. La ",
     "text": "**Bilan clé**\nExcellente exécution de la séance de seuil avec un respect rigoureux de la structure cible, confirmée par ton excellente aptitude à l'entraînement à 75/100. La gestion de l'effort sur les blocs rapide a permis de maintenir une intensité optimale malgré le profil vallonné.\n\n**Analyse technique & physio**\n- Volume global de 8.51 km en 41.8 minutes pour 94 m de dénivelé positif, soit une allure moyenne globale de 4'55/km.\n- Intensité cardiaque bien ciblée avec une FC moyenne de 162 bpm (Zone 3/4) et une pointe maximale à 190 bpm atteinte sur les fractions intenses.\n- Efficacité cardiovasculaire validée par ta FC repos à 42 bpm et ta VFC stable à 82 ms, témoignant d'une assimilation parfaite de la charge de 586.\n\n**Suite & récupération**\n- Prévois 28h49 de récupération active sans impact, en privilégiant une séance de mobilité ciblée ou une natation souple technique demain.\n- Hydratation renforcée et apport glucidique immédiat pour reconstituer les stocks après cet effort à fort impact neuromusculaire."
+  },
+  "25403946767": {
+    "activity_id": "25403946767",
+    "date": "2026-12-15",
+    "name": "Nat. piscine",
+    "type": "lap_swimming",
+    "generated_at": "2026-12-18T23:18:10.163589",
+    "model": "gemini-3.5-flash-lite",
+    "summary": "Excellente gestion de la charge pour cette reprise en bassin de 1700 m, parfaitement alignée avec ta Training Readiness élevée de 76 et ton volume flexible d'ét",
+    "text": "**Bilan clé**\nExcellente gestion de la charge pour cette reprise en bassin de 1700 m, parfaitement alignée avec ta Training Readiness élevée de 76 et ton volume flexible d'étudiant à l'EPFL en période de révisions. La constance technique est au rendez-vous sur les blocs principaux.\n\n**Analyse technique & physio**\n- FC moyenne de 120 bpm et max de 151 bpm, ce qui confirme un effort bien maîtrisé, majoritairement en zone aérobie basse.\n- SWOLF très stable et efficace sur les séries principales de 200m (50-51) et 300m (53), traduisant une bonne glisse et un gainage maintenu malgré l'alternance avec le pull-buoy.\n- Léger décrochage technique repéré sur le tour #2 (100m en 70 de SWOLF), signalant la fatigue transitoire du passage entre le drill rattrapé et le début des blocs longs.\n\n**Suite & récupération**\n- Maintien d'une hydratation optimale et capitalisation sur ta VFC équilibrée à 82 ms pour aborder la prochaine séance clé sans dette de sommeil.\n- Prochaine session ciblée sur le vélo en home-trainer ou une séance courte à haute intensité selon ton emploi du temps EPFL, en respectant ta fenêtre de récupération de 26h."
+  },
+  "25394666327": {
+    "activity_id": "25394666327",
+    "date": "2026-12-14",
+    "name": "Nat. piscine",
+    "type": "lap_swimming",
+    "generated_at": "2026-12-18T23:18:12.149806",
+    "model": "gemini-3.5-flash-lite",
+    "summary": "Séance de natation bien exécutée avec un volume total de 1550 mètres respectant la structure prévue, validée par une Training Readiness élevée à 76 et une VFC é",
+    "text": "**Bilan clé**\nSéance de natation bien exécutée avec un volume total de 1550 mètres respectant la structure prévue, validée par une Training Readiness élevée à 76 et une VFC équilibrée à 82 ms.\n\n**Analyse technique & physio**\n- FC moyenne de 117 bpm (juste au seuil de la zone Z1 fixée à 116 bpm) et max à 144 bpm, confirmant un effort aérobie contrôlé et récupérateur.\n- SWOLF moyen stable autour de 52-54 sur les blocs principaux, témoignant d'une bonne efficience gestuelle malgré l'alternance avec le pull-buoy.\n- Le tour #10 à SWOLF 74 identifie une baisse de vigilance technique ponctuelle en fin de série sur les 200m.\n\n**Suite & récupération**\n- Maintien de l'hydratation et repos nocturne pour capitaliser sur la récupération en cours (25h restantes) avant la prochaine sollicitation.\n- Prochaine séance à orienter vers du travail à impact modéré ou du Home-Trainer selon la météo lausannoise, en maintenant l'intensité ciblée."
+  },
+  "25384955348": {
+    "activity_id": "25384955348",
+    "date": "2026-12-13",
+    "name": "Chavannes-près-Renens - Progressif 20min",
+    "type": "running",
+    "generated_at": "2026-12-18T23:18:20.067305",
+    "model": "gemini-3.5-flash-lite",
+    "summary": "Séance exigeante sur un profil vallonné qui a rapidement sollicité tes filières hautes, confirmant la difficulté ressentie malgré une bonne préparation initiale",
+    "text": "**Bilan clé**\nSéance exigeante sur un profil vallonné qui a rapidement sollicité tes filières hautes, confirmant la difficulté ressentie malgré une bonne préparation initiale.\n\n**Analyse technique & physio**\n- Volume : 8.18 km en 41:31 avec 81 m de D+ à une allure moyenne de 5'03/km.\n- Intensité : FC moyenne de 168 bpm (Z3 haute, seuil à 181 bpm) avec un pic à 190 bpm (Z5), trahissant la difficulté à maintenir un effort progressif sur le relief.\n- Contexte : Training Readiness à 76 mais Body Battery basse à 40/100, expliquant le manque de punch ressenti pour accélérer.\n\n**Suite & récupération**\n- Précède une récupération de 26h : hydrate-toi bien et privilégie une alimentation riche en glucides pour reconstituer les stocks.\n- Maintiens les prochaines 24h en récupération active ou repos complet pour assimiler cette charge et redescendre la charge aiguë (586)."
   }
 }
