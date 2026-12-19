@@ -38,5 +38,15 @@
     "model": "gemini-3.5-flash-lite",
     "summary": "Séance exigeante sur un profil vallonné qui a rapidement sollicité tes filières hautes, confirmant la difficulté ressentie malgré une bonne préparation initiale",
     "text": "**Bilan clé**\nSéance exigeante sur un profil vallonné qui a rapidement sollicité tes filières hautes, confirmant la difficulté ressentie malgré une bonne préparation initiale.\n\n**Analyse technique & physio**\n- Volume : 8.18 km en 41:31 avec 81 m de D+ à une allure moyenne de 5'03/km.\n- Intensité : FC moyenne de 168 bpm (Z3 haute, seuil à 181 bpm) avec un pic à 190 bpm (Z5), trahissant la difficulté à maintenir un effort progressif sur le relief.\n- Contexte : Training Readiness à 76 mais Body Battery basse à 40/100, expliquant le manque de punch ressenti pour accélérer.\n\n**Suite & récupération**\n- Précède une récupération de 26h : hydrate-toi bien et privilégie une alimentation riche en glucides pour reconstituer les stocks.\n- Maintiens les prochaines 24h en récupération active ou repos complet pour assimiler cette charge et redescendre la charge aiguë (586)."
+  },
+  "25370570906": {
+    "activity_id": "25370570906",
+    "date": "2026-12-12",
+    "name": "Exploration de la map 2.0",
+    "type": "cycling",
+    "generated_at": "2026-12-19T02:30:09.275691",
+    "model": "gemini-3.5-flash-lite",
+    "summary": "Belle sortie longue en endurance avec du dénivelé pour structurer ta base aérobie, malgré un profil exigeant de 740 m de D+ sur 52 km. Ton état physiologique re",
+    "text": "**Bilan clé**\nBelle sortie longue en endurance avec du dénivelé pour structurer ta base aérobie, malgré un profil exigeant de 740 m de D+ sur 52 km. Ton état physiologique reste très favorable avec une VFC à 82 ms.\n\n**Analyse technique & physio**\n- Durée totale : 2h22min pour 52,6 km (vitesse moyenne 22,1 km/h impactée par le relief).\n- FC moyenne de 153 bpm, ce qui te situe solidement au milieu de ta Zone 2 (seuil Z2 fixé à 143 bpm).\n- Pic de FC à 189 bpm dans les pourcentages raides de la map, touchant ta Zone 4.\n\n**Suite & récupération**\n- Hydratation immédiate et apport glucidique post-effort pour reconstituer les stocks de glycogène après ces 142 minutes.\n- Maintien du repos programmé ces prochaines 24 heures pour encaisser la charge aiguë de 586 et respecter la récupération restante de 22h40."
   }
 }

@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "timestamp": "2026-12-18T23:18:08.078384",
-  "elapsed_sec": 2.31,
+  "timestamp": "2026-12-19T02:30:06.843444",
+  "elapsed_sec": 9.22,
   "health": {
     "resting_hr": 42,
     "max_hr": 201,
@@ -43,19 +43,19 @@
     "morning_score": 91,
     "morning_label": "Élevée",
     "morning_feedback": "Score réveil 91/100 (Élevée) • Récupération au réveil : 0h.",
-    "current_score": 76,
+    "current_score": 75,
     "current_label": "Élevée",
-    "current_feedback": "En direct (76/100 Élevée) • Post-séance « Saint-Sulpice Course à pied » (25h52 récup, BB 40/100, Charge 586).",
+    "current_feedback": "En direct (75/100 Élevée) • Post-séance « Saint-Sulpice Course à pied » (22h40 récup, BB 40/100, Charge 586).",
     "recovery_anchor_utc": "2026-12-18T12:23:00+00:00",
     "recovery_anchor_minutes": 2147,
     "recovery_source": "post_activity_fit",
     "recovery_source_activity": "Saint-Sulpice Course à pied",
     "raw_factor_percents": {
       "sleep": 91,
-      "hrv": 97,
-      "acwr": 100,
-      "sleep_history": 83,
-      "stress_history": 78
+      "hrv": 90,
+      "acwr": 95,
+      "sleep_history": 80,
+      "stress_history": 85
     },
     "factors": {
       "sleep": {
@@ -69,16 +69,16 @@
       },
       "recovery_time": {
         "label": "Récupération Restante",
-        "hours": 26,
-        "remaining_minutes": 1552,
-        "formatted": "25h52",
+        "hours": 23,
+        "remaining_minutes": 1360,
+        "formatted": "22h40",
         "wake_hours": 0,
         "anchor_utc": "2026-12-18T12:23:00+00:00",
         "anchor_minutes": 2147,
         "source": "post_activity_fit",
         "status": "En cours",
         "color": "amber",
-        "percent": 66
+        "percent": 70
       },
       "hrv": {
         "label": "Statut VFC",
@@ -86,7 +86,7 @@
         "7d_avg": 82,
         "baseline": "69-95 ms",
         "status": "Équilibrée",
-        "percent": 97,
+        "percent": 90,
         "color": "emerald"
       },
       "acute_load": {
@@ -95,13 +95,13 @@
         "chronic_load": 548,
         "acwr_ratio": 1.0,
         "status": "Optimale",
-        "percent": 100,
+        "percent": 95,
         "color": "emerald"
       },
       "sleep_history": {
         "label": "Body Battery & Sommeil 7j",
         "status": "Bon",
-        "percent": 83,
+        "percent": 80,
         "bb_current": 40,
         "bb_wake": 98,
         "color": "emerald"
@@ -110,7 +110,7 @@
         "label": "Stress Quotidien",
         "avg_level": 21,
         "rest_pct": 56.7,
-        "percent": 78,
+        "percent": 85,
         "status": "Très bas",
         "color": "emerald"
       }
@@ -15179,51 +15179,12 @@
     "2024-02-19": "14040126638",
     "2026-12-18": "25433342629"
   },
-  "latest_activity": {
-    "id": "25433342629",
-    "date": "2026-12-18",
-    "startTime": "2026-12-18 12:10:27",
-    "name": "Saint-Sulpice Course à pied",
-    "type": "running",
-    "sport": "🏃‍♂️",
-    "dist_km": 8.51,
-    "dist_m": null,
-    "dur_min": 41.8,
-    "moving_dur_min": 41.5,
-    "pace": "4'55/km",
-    "avg_hr": 162,
-    "max_hr": 190,
-    "calories": 550,
-    "elev_m": 94,
-    "start_lat": 46.52037,
-    "start_lon": 6.58213,
-    "location": "Saint-Sulpice",
-    "te_aer": 3.9,
-    "te_ana": 2.5,
-    "tl": 210.5,
-    "run_cadence": 151,
-    "bike_cadence": null,
-    "swolf": null,
-    "pool_length_m": null,
-    "active_lengths": null,
-    "strokes": null,
-    "cadence": null,
-    "avg_strokes_per_len": null,
-    "description": "4x4’ @4:00 r=1’",
-    "metrics": "8.51 km • 41.8 min • Allure 4'55/km • FC moy 162 bpm • Max 190 bpm • D+ 94m",
-    "fit_recovery": {
-      "recovery_minutes": 2147,
-      "end_utc": "2026-12-18T12:23:00+00:00",
-      "training_load": 210.5,
-      "te_aerobic": 3.9,
-      "te_anaerobic": 2.5
-    }
-  },
+  "latest_activity": null,
   "calendar_events": [],
   "weather": {
     "latitude": 46.522926,
     "longitude": 6.56239,
-    "generationtime_ms": 0.7439851760864258,
+    "generationtime_ms": 1.543879508972168,
     "utc_offset_seconds": 3600,
     "timezone": "Europe/Zurich",
     "timezone_abbreviation": "GMT+1",
@@ -15242,17 +15203,17 @@
       "relative_humidity_2m": "%"
     },
     "current": {
-      "time": "2026-12-18T23:15",
+      "time": "2026-12-19T02:30",
       "interval": 900,
-      "temperature_2m": 7.8,
-      "apparent_temperature": 5.2,
+      "temperature_2m": 7.2,
+      "apparent_temperature": 4.4,
       "precipitation": 0.0,
-      "weather_code": 2,
-      "wind_speed_10m": 9.0,
-      "wind_direction_10m": 241,
-      "wind_gusts_10m": 16.2,
+      "weather_code": 3,
+      "wind_speed_10m": 10.6,
+      "wind_direction_10m": 242,
+      "wind_gusts_10m": 22.0,
       "is_day": 0,
-      "relative_humidity_2m": 83
+      "relative_humidity_2m": 84
     },
     "hourly_units": {
       "time": "iso8601",
@@ -15263,9 +15224,6 @@
     },
     "hourly": {
       "time": [
-        "2026-12-18T23:00",
-        "2026-12-19T00:00",
-        "2026-12-19T01:00",
         "2026-12-19T02:00",
         "2026-12-19T03:00",
         "2026-12-19T04:00",
@@ -15286,38 +15244,38 @@
         "2026-12-19T19:00",
         "2026-12-19T20:00",
         "2026-12-19T21:00",
-        "2026-12-19T22:00"
+        "2026-12-19T22:00",
+        "2026-12-19T23:00",
+        "2026-12-20T00:00",
+        "2026-12-20T01:00"
       ],
       "temperature_2m": [
-        7.9,
-        7.4,
-        6.8,
-        7.1,
-        7.1,
-        7.1,
-        6.9,
+        7.2,
+        7.3,
+        7.3,
+        7.2,
+        7.3,
         7.3,
         7.4,
-        7.5,
-        7.6,
+        7.4,
         7.2,
-        7.6,
-        7.7,
-        8.3,
-        8.5,
-        8.5,
-        8.2,
-        7.9,
-        7.7,
+        7.8,
         8.0,
-        8.9,
         8.4,
-        7.8
+        8.6,
+        8.6,
+        8.1,
+        8.2,
+        8.3,
+        8.4,
+        8.1,
+        8.4,
+        7.7,
+        7.7,
+        7.8,
+        7.7
       ],
       "precipitation_probability": [
-        0,
-        0,
-        3,
         8,
         15,
         3,
@@ -15338,19 +15296,18 @@
         93,
         83,
         85,
-        73
+        73,
+        65,
+        30,
+        23
       ],
       "weather_code": [
-        3,
-        2,
-        3,
-        3,
-        3,
-        3,
-        3,
+        80,
         3,
         3,
         61,
+        61,
+        3,
         61,
         61,
         61,
@@ -15364,33 +15321,37 @@
         61,
         61,
         61,
-        61
+        61,
+        61,
+        61,
+        61,
+        3
       ],
       "wind_speed_10m": [
-        9.2,
-        8.6,
-        6.8,
-        9.5,
-        10.0,
+        8.5,
+        12.2,
+        12.3,
+        12.1,
+        12.9,
+        16.3,
+        19.8,
+        20.7,
+        11.4,
+        19.9,
+        12.9,
+        6.9,
         10.5,
-        10.3,
-        13.9,
-        17.9,
-        20.8,
-        19.7,
-        14.0,
-        14.2,
-        13.2,
-        7.4,
-        10.0,
-        11.9,
-        6.4,
-        11.5,
-        2.9,
-        10.5,
-        13.3,
-        11.2,
-        3.3
+        6.9,
+        11.8,
+        9.7,
+        16.2,
+        10.1,
+        14.7,
+        7.9,
+        5.7,
+        5.7,
+        7.5,
+        6.0
       ]
     },
     "daily_units": {
@@ -15406,89 +15367,89 @@
     },
     "daily": {
       "time": [
-        "2026-12-18",
         "2026-12-19",
         "2026-12-20",
         "2026-12-21",
         "2026-12-22",
         "2026-12-23",
-        "2026-12-24"
+        "2026-12-24",
+        "2026-12-25"
       ],
       "weather_code": [
         80,
-        63,
+        80,
         80,
         61,
-        61,
         3,
+        2,
         2
       ],
       "temperature_2m_max": [
-        8.0,
-        8.9,
-        9.2,
+        8.6,
+        8.6,
         7.9,
         6.2,
         6.4,
-        6.0
+        6.0,
+        5.6
       ],
       "temperature_2m_min": [
-        3.1,
-        6.8,
-        5.2,
+        7.0,
+        5.4,
         5.8,
         3.9,
         3.6,
-        2.4
+        2.4,
+        1.9
       ],
       "precipitation_probability_max": [
-        55,
         100,
         90,
         85,
         90,
         13,
-        9
+        9,
+        11
       ],
       "precipitation_sum": [
-        1.1,
-        17.95,
-        2.34,
-        2.3,
+        18.5,
+        3.45,
+        2.19,
         12.0,
+        0.0,
         0.0,
         0.0
       ],
       "wind_speed_10m_max": [
-        12.0,
-        20.8,
+        20.7,
+        19.5,
         24.8,
-        25.8,
         14.9,
         18.8,
-        22.6
+        22.6,
+        23.0
       ],
       "sunrise": [
-        "2026-12-18T08:12",
         "2026-12-19T08:13",
         "2026-12-20T08:14",
         "2026-12-21T08:14",
         "2026-12-22T08:15",
         "2026-12-23T08:15",
-        "2026-12-24T08:16"
+        "2026-12-24T08:16",
+        "2026-12-25T08:16"
       ],
       "sunset": [
-        "2026-12-18T16:47",
         "2026-12-19T16:48",
         "2026-12-20T16:48",
         "2026-12-21T16:49",
         "2026-12-22T16:49",
         "2026-12-23T16:50",
-        "2026-12-24T16:50"
+        "2026-12-24T16:50",
+        "2026-12-25T16:51"
       ]
     },
     "location_label": "Lausanne • EPFL",
-    "fetched_at": "2026-12-18T23:18:08.077072"
+    "fetched_at": "2026-12-19T02:30:06.420568"
   },
   "gps_tracks": {
     "25384955348": {
