@@ -234,19 +234,117 @@ function buildHeader(widget, d, showReadiness) {
 
 async function createWidget() {
   const family = config.widgetFamily || "medium";
+  const isLockScreen = family === "accessoryInline" || family === "accessoryCircular" || family === "accessoryRectangular";
   const d = await fetchData();
   const w = new ListWidget();
   const runUrl = URLScheme.forRunningScript();
   w.url = `${runUrl}${runUrl.includes("?") ? "&" : "?"}open=app`;
   w.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000);
 
-  const bgDims = family === "small" ? [340, 340] : (family === "large" ? [680, 720] : [680, 340]);
-  w.backgroundImage = drawCarbonBackground(bgDims[0], bgDims[1]);
+  if (!isLockScreen) {
+    const bgDims = family === "small" ? [340, 340] : (family === "large" ? [680, 720] : [680, 340]);
+    w.backgroundImage = drawCarbonBackground(bgDims[0], bgDims[1]);
+  }
 
   if (!d) {
-    const err = w.addText("ATHLETIC.OS\nHors ligne");
-    err.font = Font.boldSystemFont(13);
-    err.textColor = C.ink2;
+    const err = w.addText(isLockScreen ? "ATHLETIC.OS • Hors ligne" : "ATHLETIC.OS\nHors ligne");
+    err.font = Font.boldSystemFont(isLockScreen ? 11 : 13);
+    err.textColor = isLockScreen ? Color.white() : C.ink2;
+    return w;
+  }
+
+  const daysLeft = liveDaysToCannes(d.cannes && d.cannes.days_left);
+  const weekCode = (d.cannes && d.cannes.week_code) || "S-18";
+  const today = d.today || {};
+  const todayDone = Boolean(today.done);
+  const todayInfo = sportInfo(today.type, todayDone ? today.done_name : today.title);
+  const todayTitle = String((todayDone && today.done_name ? today.done_name : today.title) || "Repos");
+  const rData = d.readiness || {};
+  const rScore = rData.current ?? rData.morning ?? "--";
+  const recStr = liveRecoveryStr(rData);
+
+  // ==================== LOCK SCREEN: INLINE ====================
+  if (family === "accessoryInline") {
+    const statusPrefix = todayDone ? "OK" : todayTitle.slice(0, 18);
+    const txt = w.addText(`J-${daysLeft} • ${statusPrefix} • R ${rScore}`);
+    txt.font = Font.semiboldSystemFont(12);
+    return w;
+  }
+
+  // =================== LOCK SCREEN: CIRCULAR ===================
+  if (family === "accessoryCircular") {
+    w.setPadding(4, 4, 4, 4);
+    const box = w.addStack();
+    box.layoutVertically();
+    box.centerAlignContent();
+    box.addSpacer();
+
+    const iconRow = box.addStack();
+    iconRow.addSpacer();
+    addSymbol(iconRow, todayDone ? "checkmark.circle.fill" : todayInfo.sf, 17, Color.white());
+    iconRow.addSpacer();
+
+    box.addSpacer(2);
+
+    const numRow = box.addStack();
+    numRow.addSpacer();
+    const jTxt = numRow.addText(`J-${daysLeft}`);
+    jTxt.font = Font.boldMonospacedSystemFont(11);
+    jTxt.textColor = Color.white();
+    jTxt.minimumScaleFactor = 0.75;
+    numRow.addSpacer();
+
+    const subRow = box.addStack();
+    subRow.addSpacer();
+    const sTxt = subRow.addText(`R ${rScore}`);
+    sTxt.font = Font.mediumMonospacedSystemFont(8.5);
+    sTxt.textColor = new Color("#ffffff", 0.78);
+    subRow.addSpacer();
+
+    box.addSpacer();
+    return w;
+  }
+
+  // ================= LOCK SCREEN: RECTANGULAR ==================
+  if (family === "accessoryRectangular") {
+    w.setPadding(2, 2, 2, 2);
+
+    // Row 1: Countdown + Week
+    const r1 = w.addStack();
+    r1.centerAlignContent();
+    addSymbol(r1, todayDone ? "checkmark.circle.fill" : todayInfo.sf, 11, Color.white());
+    r1.addSpacer(4);
+    const hdr = r1.addText(`J-${daysLeft} • ${weekCode}`);
+    hdr.font = Font.boldMonospacedSystemFont(10.5);
+    hdr.textColor = Color.white();
+    hdr.lineLimit = 1;
+    r1.addSpacer();
+    if (todayDone) {
+      const okLbl = r1.addText("FAIT");
+      okLbl.font = Font.boldMonospacedSystemFont(9);
+      okLbl.textColor = new Color("#ffffff", 0.85);
+    }
+
+    w.addSpacer(2);
+
+    // Row 2: Today's session title
+    const tLbl = w.addText(todayTitle);
+    tLbl.font = Font.semiboldSystemFont(12);
+    tLbl.textColor = Color.white();
+    tLbl.lineLimit = 1;
+    tLbl.minimumScaleFactor = 0.8;
+
+    w.addSpacer(2);
+
+    // Row 3: Live Readiness + Recovery + HRV
+    const metaParts = [`R ${rScore}`, `Récup ${recStr}`];
+    if (rData.hrv) metaParts.push(`${rData.hrv}ms`);
+    const mLbl = w.addText(metaParts.join(" • "));
+    mLbl.font = Font.mediumMonospacedSystemFont(9.5);
+    mLbl.textColor = new Color("#ffffff", 0.78);
+    mLbl.lineLimit = 1;
+    mLbl.minimumScaleFactor = 0.78;
+
     return w;
   }
 
